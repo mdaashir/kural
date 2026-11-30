@@ -1,6 +1,6 @@
 # Release Guide for Kural
 
-This document outlines maintainer procedures for releasing Kural desktop assets and Python distributions. GitHub Release v0.1.3 publishes the Windows installer, portable ZIP, Python wheel/sdist, and SHA256SUMS. PyPI `cmd-kural` v0.1.3 is also published. Its CLI currently reports stale module metadata (`kural 0.1.0`); the correction is prepared for v0.1.4 in a pending PR. The Windows installer uses windowed GUI and console CLI executables; CUDA/cuDNN inference libraries are not bundled.
+This document outlines maintainer procedures for releasing Kural desktop assets and Python distributions. GitHub Release v0.1.3 publishes the Windows installer, portable ZIP, Python wheel/sdist, and SHA256SUMS. PyPI `cmd-kural` v0.1.3 is also published. A v0.1.4 release is being prepared for recoverable startup when model/CUDA initialization fails; the separate installed CLI/module version-reporting discrepancy remains unresolved. The Windows installer uses windowed GUI and console CLI executables; CUDA/cuDNN inference libraries are not bundled.
 
 ---
 
@@ -141,7 +141,7 @@ Test the downloaded Windows setup installer:
 1. Run `kural-windows-x64-setup.exe`; select the optional desktop shortcut if desired.
 2. Follow the setup wizard (installs to `%LOCALAPPDATA%\Programs\Kural`).
 3. Launch the Start Menu or desktop shortcut. It targets the windowed `kural.exe`; terminal-based CLI diagnostics use `kural-console.exe --doctor` or `--version`.
-4. On GPU systems run `kural-console.exe --doctor`. CUDA/cuDNN inference DLLs are not bundled in the installer. CUDA/cuDNN installation is not yet guided by the installer; until that flow is implemented, explicitly select CPU (`device: cpu`, `compute_type: int8`) in Settings/configuration if the required libraries are missing. Kural should not silently change the user's configured device or install CUDA dependencies in the background.
+4. On GPU systems run `kural-console.exe --doctor`. CUDA/cuDNN inference DLLs are not bundled in the installer. If initial model setup fails, the tray remains available and offers GPU setup guidance or an explicitly confirmed CPU/int8 retry for this session. To keep using CPU after restart, save CPU/int8 in Settings. Kural never silently changes saved device settings or installs CUDA dependencies.
 
 Or test `uv tool` installation from the wheel:
 ```powershell

@@ -1,6 +1,6 @@
 """Tests for kural.ui.tray — graceful degradation when pystray is unavailable."""
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from kural.ui.tray import SystemTray
 
@@ -59,6 +59,45 @@ class TestSystemTrayCallbacks:
         assert tray.on_open_cheat_sheet is on_cheat
         assert tray.on_open_settings is on_settings
         assert tray.on_exit is on_exit
+
+    def test_cpu_retry_requires_confirmation(self):
+        retry = MagicMock(return_value=True)
+        tray = SystemTray(enabled=False, on_use_cpu=retry)
+        with (
+            patch("tkinter.messagebox.askyesno", side_effect=[False, True]) as confirm,
+            patch("tkinter.messagebox.showerror") as show_error,
+        ):
+            tray._confirm_cpu_retry()
+            retry.assert_not_called()
+            tray._confirm_cpu_retry()
+        show_error.assert_not_called()
+        retry.assert_called_once_with()
+        assert "may download" in confirm.call_args.args[1]
+
+    def test_cpu_retry_decline_never_calls_engine(self):
+        retry = MagicMock()
+        tray = SystemTray(enabled=False, on_use_cpu=retry)
+        with patch("tkinter.messagebox.askyesno", return_value=False):
+            tray._confirm_cpu_retry()
+        retry.assert_not_called()
+
+    def test_recovery_callbacks_start_cpu_retry_and_gpu_guidance(self):
+        cpu_retry = MagicMock(return_value=True)
+        gpu_help = MagicMock()
+        tray = SystemTray(
+            enabled=False,
+            model_error=lambda: True,
+            on_use_cpu=cpu_retry,
+            on_gpu_help=gpu_help,
+        )
+        with (
+            patch.object(tray, "_start_recovery_action", side_effect=lambda action: action()),
+            patch("tkinter.messagebox.askyesno", return_value=True),
+        ):
+            tray._confirm_cpu_retry()
+            tray._start_recovery_action(tray.on_gpu_help)
+        cpu_retry.assert_called_once_with()
+        gpu_help.assert_called_once_with()
 
     def test_stop_is_safe_without_start(self):
         tray = SystemTray(enabled=False)

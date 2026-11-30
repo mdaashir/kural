@@ -46,8 +46,6 @@ def main(argv: list[str] | None = None) -> None:
         prog="kural",
         description="Local-first voice typing and voice control for Windows. English and Tamil.",
     )
-    if windowed:
-        parser.add_argument("--windowed-launch", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument(
         "--doctor",
         action="store_true",

@@ -9,6 +9,7 @@ GPU inference with faster-whisper, caret insertion, and command execution.
 
 import contextlib
 import logging
+import sys
 import threading
 import time
 from enum import Enum
@@ -60,72 +61,23 @@ class KuralRuntime:
         )
 
         from kural.engine.model_registry import ModelRegistry
-        from kural.engine.whisper_engine import WhisperEngine
 
         model_registry = ModelRegistry(whisper_models_config=self.whisper_cfg.get("models", {}))
 
-        self.engine = WhisperEngine(
-            model_key=self.whisper_cfg.get("model", "large-v3-turbo"),
-            device=self.whisper_cfg.get("device", "cuda"),
-            compute_type=self.whisper_cfg.get("compute_type", "float16"),
-            language=self.whisper_cfg.get("language", "en"),
-            beam_size=int(self.whisper_cfg.get("beam_size", 5)),
-            initial_prompt=self.whisper_cfg.get("initial_prompt", ""),
-            vad_manager=self.vad_manager,
-            idle_unload_minutes=int(self.whisper_cfg.get("idle_unload_minutes", 5)),
-            languages=self.whisper_cfg.get("languages", ["en", "ta"]),
-            indic_script=self.whisper_cfg.get("indic_script", "native"),
-            model_registry=model_registry,
-        )
-
-        from kural.engine.audio_recorder import AudioRecorder
-
-        self.recorder = AudioRecorder(
-            on_vad_event=self._on_vad_event,
-            max_duration=int(self.config_manager.get_audio_config().get("max_duration", 30)),
-            on_max_duration_reached=self._on_max_duration,
-            vad_manager=self.vad_manager,
-        )
-
+        self._model_registry = model_registry
+        self.engine = None
+        self._model_startup_error = ""
+        self._model_lock = threading.Lock()
+        self._hotkeys_registered = False
+        self.recorder = None
+        self.streaming = None
+        self.mouse_trigger = None
+        self.ducker = None
         # Gestures and Push-to-Talk tracking
         self.recording_mode = self.hotkey_cfg.get("recording_mode", "toggle")
         self.double_tap_to_lock = bool(self.hotkey_cfg.get("double_tap_to_lock", False))
         self._last_dict_press_time = 0.0
         self._hands_free_locked = False
-
-        # Mouse button push-to-talk trigger ("Mouse Flow")
-        self.mouse_trigger = None
-        mouse_button = self.hotkey_cfg.get("mouse_button", "")
-        if mouse_button:
-            try:
-                from kural.control.mouse import MouseButtonTrigger
-
-                self.mouse_trigger = MouseButtonTrigger(
-                    button=mouse_button,
-                    on_press=self.toggle_dictation,
-                    on_release=self.release_dictation_ptt,
-                )
-            except Exception as e:
-                logger.warning(f"Could not initialize mouse button trigger: {e}")
-
-        # Live partial streaming preview
-        from kural.engine.streaming import StreamingTranscriber
-
-        self.streaming = StreamingTranscriber(
-            audio_source=self.recorder,
-            engine=self.engine,
-            on_partial=self._on_live_partial,
-        )
-
-        # Output audio ducking
-        from kural.engine.audio_ducking import AudioDucker
-
-        audio_cfg = self.config_manager.get_audio_config()
-        duck_cfg = audio_cfg.get("ducking") or {}
-        self.ducker = AudioDucker(
-            enabled=bool(duck_cfg.get("enabled", False)),
-            factor=float(duck_cfg.get("factor", 0.25)),
-        )
 
         # Voice stop phrase matcher (Hex-inspired)
         from kural.engine.stop_phrase import StopPhraseMatcher
@@ -193,6 +145,9 @@ class KuralRuntime:
             on_open_settings=self.open_settings,
             on_exit=self.request_exit,
             enabled=bool(tray_cfg.get("enabled", True)),
+            model_error=lambda: self._model_startup_error,
+            on_use_cpu=self.retry_with_cpu,
+            on_gpu_help=self.show_gpu_setup_guidance,
         )
 
         from kural.ui.fallback_window import FallbackWindow
@@ -200,6 +155,145 @@ class KuralRuntime:
 
         self.terminal_title = TerminalTitle()
         self.fallback_window = FallbackWindow()
+        self._try_initialize_engine(self.whisper_cfg)
+
+    def _create_engine(self, whisper_cfg: dict):
+        """Build an engine for a candidate config without mutating live settings."""
+        from kural.engine.whisper_engine import WhisperEngine
+
+        return WhisperEngine(
+            model_key=whisper_cfg.get("model", "large-v3-turbo"),
+            device=whisper_cfg.get("device", "cuda"),
+            compute_type=whisper_cfg.get("compute_type", "float16"),
+            language=whisper_cfg.get("language", "en"),
+            beam_size=int(whisper_cfg.get("beam_size", 5)),
+            initial_prompt=whisper_cfg.get("initial_prompt", ""),
+            vad_manager=self.vad_manager,
+            idle_unload_minutes=int(whisper_cfg.get("idle_unload_minutes", 5)),
+            languages=whisper_cfg.get("languages", ["en", "ta"]),
+            indic_script=whisper_cfg.get("indic_script", "native"),
+            model_registry=self._model_registry,
+        )
+
+    def _try_initialize_engine(self, whisper_cfg: dict) -> bool:
+        """Build speech and capture services, retaining failure for tray recovery."""
+        engine = None
+        try:
+            engine = self._create_engine(whisper_cfg)
+            if getattr(engine, "last_error", None):
+                raise RuntimeError(engine.last_error)
+            self._initialize_audio_services(engine)
+        except Exception as exc:
+            for service in (self.streaming, self.recorder, self.mouse_trigger, self.ducker):
+                cleanup = getattr(service, "stop", None) or getattr(service, "shutdown", None)
+                if cleanup:
+                    with contextlib.suppress(Exception):
+                        cleanup()
+            self.engine = None
+            self.recorder = None
+            self.streaming = None
+            self.mouse_trigger = None
+            self.ducker = None
+            self._model_startup_error = str(exc)
+            logger.exception("Whisper/audio initialization failed")
+            if engine is not None:
+                with contextlib.suppress(Exception):
+                    engine._cancel_idle_timer()
+            self.tray.update_menu()
+            return False
+
+        self.engine = engine
+        self.whisper_cfg = dict(whisper_cfg)
+        self._model_startup_error = ""
+        self.tray.update_menu()
+        return True
+
+    def _initialize_audio_services(self, engine) -> None:
+        """Create capture services and publish the engine only when they are ready."""
+        from kural.engine.audio_ducking import AudioDucker
+        from kural.engine.audio_recorder import AudioRecorder
+        from kural.engine.streaming import StreamingTranscriber
+
+        audio_cfg = self.config_manager.get_audio_config()
+        duck_cfg = audio_cfg.get("ducking") or {}
+        ducker = AudioDucker(
+            enabled=bool(duck_cfg.get("enabled", False)),
+            factor=float(duck_cfg.get("factor", 0.25)),
+        )
+        mouse_trigger = None
+        if mouse_button := self.hotkey_cfg.get("mouse_button"):
+            try:
+                from kural.control.mouse import MouseButtonTrigger
+
+                mouse_trigger = MouseButtonTrigger(
+                    button=mouse_button,
+                    on_press=self.toggle_dictation,
+                    on_release=self.on_dictation_release,
+                )
+            except Exception:
+                logger.exception("Could not initialize mouse button trigger")
+
+        recorder = AudioRecorder(
+            on_vad_event=self._on_vad_event,
+            max_duration=int(audio_cfg.get("max_duration", 30)),
+            on_max_duration_reached=self._on_max_duration,
+            vad_manager=self.vad_manager,
+        )
+        streaming = StreamingTranscriber(
+            audio_source=recorder,
+            engine=engine,
+            on_partial=self._on_live_partial,
+        )
+        self.recorder = recorder
+        self.streaming = streaming
+        self.mouse_trigger = mouse_trigger
+        self.ducker = ducker
+        self.engine = engine
+
+    def retry_with_cpu(self) -> bool:
+        """Retry failed startup on CPU for this session without changing saved settings."""
+        with self._model_lock:
+            if not self._running or self.engine is not None:
+                return False
+        candidate_cfg = self.config_manager.get_whisper_config()
+        candidate_cfg.update(device="cpu", compute_type="int8")
+        engine = None
+        try:
+            engine = self._create_engine(candidate_cfg)
+            with self._model_lock:
+                if not self._running or self.engine is not None:
+                    return False
+                self._initialize_audio_services(engine)
+                self.whisper_cfg = candidate_cfg
+                self._model_startup_error = ""
+                self.start_hotkeys()
+                if self.mouse_trigger:
+                    self.mouse_trigger.start()
+        except Exception:
+            logger.exception("CPU recovery failed")
+            self.overlay.flash_error("CPU startup failed — see kural.log")
+            return False
+        finally:
+            if engine is not None and self.engine is not engine:
+                engine._cancel_idle_timer()
+
+        self.tray.update_menu()
+        self.overlay.flash_success("CPU speech recognition ready for this session")
+        return True
+
+    def show_gpu_setup_guidance(self) -> None:
+        """Show local GPU setup guidance without installing dependencies."""
+        from tkinter import messagebox
+
+        command = (
+            "kural-console.exe --doctor" if getattr(sys, "frozen", False) else "kural --doctor"
+        )
+        messagebox.showinfo(
+            "Kural GPU setup",
+            f"Run {command} to check for missing NVIDIA CUDA 12 and cuDNN libraries. "
+            "Install compatible libraries separately and restart Kural, or use CPU for this session. "
+            "Kural does not install GPU libraries automatically.",
+        )
 
     def open_history(self) -> None:
         """Launch the graphical speech & command history window."""
@@ -252,6 +346,9 @@ class KuralRuntime:
 
     def retry_last(self) -> None:
         """Re-run the last spoken audio take from encrypted retention."""
+        if self.engine is None:
+            self._notify_model_unavailable()
+            return
         if not getattr(self, "last_take", None):
             self.overlay.flash_error("No recent recording")
             return
@@ -285,7 +382,8 @@ class KuralRuntime:
 
     def request_exit(self) -> None:
         """Request the runtime loop to stop (used by the tray Exit menu item)."""
-        self._running = False
+        with self._model_lock:
+            self._running = False
 
     def _on_vad_event(self, event) -> None:
         """Handle silence timeout from continuous VAD."""
@@ -332,8 +430,16 @@ class KuralRuntime:
                         name="stop-phrase-trigger",
                     ).start()
 
+    def _notify_model_unavailable(self) -> None:
+        """Show recovery guidance without trying to capture or transcribe audio."""
+        if self._model_startup_error:
+            self.overlay.flash_error("Speech recognition unavailable — open the Kural tray menu")
+
     def toggle_dictation(self) -> None:
         """Toggle dictation recording state on hotkey press."""
+        if self.engine is None:
+            self._notify_model_unavailable()
+            return
         now = time.time()
         with self._state_lock:
             # Check double-tap gesture to lock hands-free
@@ -414,6 +520,9 @@ class KuralRuntime:
 
     def toggle_command(self) -> None:
         """Toggle voice-control command recording state on hotkey press."""
+        if self.engine is None:
+            self._notify_model_unavailable()
+            return
         with self._state_lock:
             if self.state == RuntimeState.IDLE:
                 self.state = RuntimeState.RECORDING_COMMAND
@@ -741,7 +850,12 @@ class KuralRuntime:
                 self.terminal_title.update_state("idle")
 
     def start_hotkeys(self) -> bool:
-        """Register global Windows hotkeys."""
+        """Register global Windows hotkeys when speech recognition is available."""
+        if self.engine is None:
+            logger.info("Hotkeys remain disabled until speech engine recovery succeeds")
+            return False
+        if self._hotkeys_registered:
+            return True
         try:
             import global_hotkeys
 
@@ -767,6 +881,7 @@ class KuralRuntime:
 
             global_hotkeys.register_hotkeys(bindings)
             global_hotkeys.start_checking_hotkeys()
+            self._hotkeys_registered = True
             logger.info("Global hotkeys registered successfully")
             return True
         except Exception as e:
@@ -780,34 +895,32 @@ class KuralRuntime:
         cmd_hk = beautify_hotkey(self.hotkey_cfg.get("command_hotkey", "ctrl+shift+space"))
 
         print("\n=======================================================")
-        print(f"   Kural {get_version()} — Ready")
+        status = "Ready" if self.engine is not None else "Speech recognition unavailable"
+        print(f"   Kural {get_version()} — {status}")
         print("=======================================================")
         print(f"   [{dict_hk}]  Dictation Mode (speech -> active cursor)")
         print(f"   [{cmd_hk}]  Command Mode (voice control)")
         print(f"   Model: {self.whisper_cfg.get('model')} ({self.whisper_cfg.get('device')})")
         print("   Press Ctrl+C to exit.\n")
 
-        self.start_hotkeys()
-        if self.mouse_trigger:
-            self.mouse_trigger.start()
+        if self.engine is not None:
+            self.start_hotkeys()
+            if self.mouse_trigger:
+                self.mouse_trigger.start()
         if getattr(self, "terminal_title", None):
             self.terminal_title.start()
         self.overlay.start()
         self.tray.start()
-        model_error = getattr(self.engine, "last_error", None)
-        if model_error:
-            logger.error("Whisper is unavailable at startup: %s", model_error)
-            if getattr(self, "fallback_window", None):
-                self.fallback_window.show(
-                    "Whisper could not start. Run kural-console.exe --doctor, install the missing CUDA/cuDNN libraries, or choose CPU mode in Settings. Kural did not change your configured device.",
-                    reason="Speech recognition is unavailable until the selected device is configured correctly.",
-                    allow_clipboard=False,
-                )
-            else:
-                self.overlay.flash_error("Whisper unavailable — run kural-console.exe --doctor")
-
         try:
+            if self._model_startup_error:
+                self.tray.notify_model_unavailable()
             while self._running:
+                if self._model_startup_error and not self.tray.is_available():
+                    from kural.ui.settings_window import SettingsWindow
+
+                    print("Tray unavailable. Update device settings, then restart Kural.")
+                    SettingsWindow(config_manager=self.config_manager).show()
+                    return
                 time.sleep(0.1)
         except KeyboardInterrupt:
             print("\nShutting down Kural...")
