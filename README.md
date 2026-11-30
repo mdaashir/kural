@@ -415,7 +415,7 @@ Output:
 - `dist\kural\kural.exe` — windowed desktop launcher; opening it should not show a terminal.
 - `dist\kural\kural-console.exe` — console launcher for CLI commands such as `--doctor`, `--version`, and `--selftest`.
 - `dist\kural-windows-x64.zip` — portable archive containing both launchers; use `kural.exe` for the tray app and `kural-console.exe` for visible CLI output.
-- `dist\kural-windows-x64-setup.exe` — per-user setup wizard installer (built with Inno Setup, lowest privileges, no admin rights required). It creates a Start Menu shortcut and offers a desktop-shortcut checkbox, selected by default.
+- `dist\kural-windows-x64-setup.exe` — per-user setup wizard installer (built with Inno Setup, lowest privileges, no admin rights required). It uses the Kural app icon in the installer/uninstaller and creates a Start Menu shortcut plus an optional desktop shortcut, enabled by default. The same Windows icon is embedded in the windowed app and is derived from the site's Kural mark.
 
 If Whisper cannot initialize, the tray stays open with recording and voice commands disabled. Choose **Use CPU (int8) and retry…** from the tray and confirm to use CPU for this session. If the selected model is not cached, the retry may download it. To use CPU on future launches, save `device: cpu` and `compute_type: int8` in **Settings**, then restart Kural. If the tray is unavailable, Kural opens Settings directly. **GPU setup guidance** explains how to use `kural-console.exe --doctor` to identify missing libraries; Kural does not install CUDA/cuDNN or change saved settings automatically.
 

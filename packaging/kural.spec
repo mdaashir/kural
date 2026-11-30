@@ -76,6 +76,7 @@ gui_exe = EXE(  # noqa: F821
     exclude_binaries=True,
     name="kural",
     console=False,
+    icon=os.path.join(ROOT, "packaging", "kural.ico"),
     upx=False,
     disable_windowed_traceback=False,
 )

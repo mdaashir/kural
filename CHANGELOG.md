@@ -10,8 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- Prepare separate Windows launchers: windowed desktop app (`kural.exe`) and console CLI (`kural-console.exe`). The installer will point Start Menu and optional desktop shortcuts at the GUI; this change is pending review and has not been released.
-- Surface model-load failures in the status overlay/log instead of treating them as "no speech." If initial Whisper setup fails, keep the tray and Settings available with recording disabled; offer an explicit session-only CPU/int8 retry and CUDA/Doctor guidance. Saved device settings are unchanged unless the user edits Settings.
+- Ship separate Windows launchers: windowed desktop app (`kural.exe`) and visible console CLI (`kural-console.exe`); Start Menu and optional desktop shortcuts launch the GUI.
+- Recover from initial model-load failures by keeping tray/Settings available, disabling recording until recovery, and offering explicit session-only CPU/int8 retry or CUDA/Doctor guidance without modifying saved device settings.
+- Add a native Kural Windows icon derived from the site mark; embed it in the GUI executable and setup installer/uninstaller.
 - Prepare a corrective `cmd-kural` 0.1.4 release: published `cmd-kural` 0.1.3 reports stale `kural.__version__`/`kural --version` values (0.1.0); the next-release fix is being prepared. Do not move or retry existing tags `v0.1.1`, `v0.1.2`, or `v0.1.3`.
 
 ### Added

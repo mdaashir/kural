@@ -216,10 +216,15 @@ class TestKuralRuntimeStateTransitions:
         spec = (root / "packaging" / "kural.spec").read_text(encoding="utf-8")
         entry = (root / "packaging" / "launcher_entry.py").read_text(encoding="utf-8")
         installer = (root / "packaging" / "kural.iss").read_text(encoding="utf-8")
+        icon = root / "packaging" / "kural.ico"
+        assert icon.is_file()
+        assert icon.read_bytes()[:4] == b"\x00\x00\x01\x00"
         assert 'name="kural-console"' in spec
         assert 'name="kural"' in spec
         assert "console=True" in spec
         assert "console=False" in spec
+        assert 'icon=os.path.join(ROOT, "packaging", "kural.ico")' in spec
+        assert r"SetupIconFile=..\packaging\kural.ico" in installer
         assert 'Path(sys.executable).stem.casefold() == "kural"' in entry
         assert "windowed_main()" in entry and "console_main()" in entry
         assert 'Name: "{userprograms}\\Kural"; Filename: "{app}\\kural.exe"' in installer

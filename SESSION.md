@@ -1,44 +1,41 @@
 # SESSION.md
 
 ## Current milestone
-**Startup recovery for missing CUDA/model initialization failure**
+**Kural Windows app branding: native icon for app, setup, and shortcuts**
 
 ## Current branch
-`fix/startup-model-recovery`
+`feat/windows-app-branding`
 
 ## PR
-To be opened after full checks and hosted CI pass.
+To be opened after verification.
 
-## Scope / decisions
-- Keep tray and Settings available when initial model construction fails; disable capture and model-dependent tray actions until recovery succeeds.
-- Recovery dialog offers an explicit session-only CPU/int8 retry, Settings, or GPU/Doctor guidance. It does not install CUDA/cuDNN, change saved device settings, or download a model without explicit action.
-- CPU retry saves no setting; users can persist CPU mode separately in Settings.
-- Run-model-recovery only when runtime is active; avoid attaching a late engine after exit.
-- Leave the existing failed v0.1.1 and v0.1.2 tags untouched.
+## Last completed milestone
+- PR #106 merged: separate windowed `kural.exe` and console `kural-console.exe`, GUI Start Menu/desktop shortcuts, and startup model recovery with session-only CPU retry and GPU/Doctor guidance.
+- PR #107 merged: keep tray/settings available on initial model failure and recover via explicit CPU retry; no silent CUDA install or persistent device change.
 
-## Verification so far
-- Ruff check/format passed (145 files).
-- Full pytest suite: 610 passed.
-- Local PyInstaller bundle built; console `--version` and `--packaging-smoke` passed. Windowed executable was built but not launched.
-- No real NVIDIA-library installation or GPU inference is performed by tests.
+## Current changes
+- Generate a multi-resolution `packaging/kural.ico` from the existing Kural website icon mark.
+- Embed the icon in the PyInstaller windowed executable and Inno Setup installer metadata.
+- Add regression checks that the ICO exists and both packaging definitions reference it.
+- No browser or installer GUI screenshots have been captured yet.
+
+## Verification
+- Pending: Ruff, full pytest, Windows package build and smoke tests.
+- Logo source is the existing `site/public/icon.svg`; no third-party artwork or new dependency.
+- The windowed executable will not be launched during smoke tests to avoid model downloads or GPU/microphone activity.
 
 ## Next steps
-1. Run `ruff check .`, `ruff format --check .`, full `pytest -q`, and package smoke.
-2. Review diff, commit, push, and open PR with `gh`.
-3. Wait for review/merge before any separate CUDA installation wizard or installer-branding PR.
+1. Run required checks and package smoke; inspect the icon and diff.
+2. Commit, push, open PR, and wait for review/merge.
+3. Do not start another PR until this one is merged.
 
-## Limitations
-- GPU setup guidance is informational; it does not download or install NVIDIA libraries.
-- If CPU model initialization fails, recovery remains available and no device setting is changed.
-- Live GPU/microphone capture remains hardware validation work.
+## Decisions
+- Reuse the established site mark and palette for Windows `.ico` at multiple resolutions.
+  Reason: one recognizable Kural identity across site, executable, installer, and shortcuts.
+- Keep terminal diagnostics in the separate console executable.
+  Reason: the GUI launcher must not display a terminal window on normal launch.
 
-## Decisions recorded
-- CPU fallback is explicit and session-only; user settings are not mutated.
-  Reason: preserve the user's selected GPU configuration and avoid unexpected downloads/latency.
-- Keep the tray alive and disable recording when no engine is ready.
-  Reason: allow recovery choices without implying dictation is functional.
-- `AGENTS.md` and `THIRD_PARTY_NOTICES.md` are unchanged in this code PR.
-  Reason: this is an implementation change, not a provenance or policy change.
-
-## Next-step artifacts
-- This branch is the sole active recovery implementation branch.
+## Known limitations
+- Installer is unsigned; SmartScreen/signing remains separate.
+- CUDA/cuDNN libraries are external prerequisites; recovery is explicit and does not install them.
+- `cmd-kural` installed-version correction is tracked for a future package release; do not move immutable tags.

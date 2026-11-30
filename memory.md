@@ -1,26 +1,26 @@
-# Memory — Startup model recovery
+# Memory — Kural Windows app branding
 
-Last updated: 2026-11-21
+Last updated: 2026-12-01 03:54 IST
 
 ## Current state
-- `cmd-kural==0.1.3` is published on PyPI; GitHub Release `v0.1.3` assets are checksum-verified.
-- The Next.js marketing/docs site is live on GitHub Pages at `https://mdaashir.github.io/kural/`.
-- The headless API container is published through GHCR; PR #105 added repository OCI labels and optional Docker Hub support.
-- PR #106 added separate windowed `kural.exe` and console `kural-console.exe` launchers and installer shortcuts.
-- Current branch `fix/startup-model-recovery` keeps tray/settings available after model init errors, disables audio inputs until recovery, and offers explicit session-only CPU retry or GPU setup guidance.
-- CPU retry does not mutate saved device settings. CUDA/cuDNN package installation is not automated.
+- `cmd-kural==0.1.3` is published on PyPI; GitHub Release `v0.1.3` assets are checksum-verified. Do not move existing tags.
+- GitHub Pages is live at `https://mdaashir.github.io/kural/`.
+- The headless API image publishes to GHCR; optional Docker Hub publishing requires credentials.
+- PR #106 merged: windowed `kural.exe`, console `kural-console.exe`, installer shortcuts, startup recovery entrypoints.
+- PR #107 merged: tray/settings remain available after model initialization failure; explicit CPU/int8 retry is session-only; CUDA guidance is informational.
+- Current branch `feat/windows-app-branding` adds `packaging/kural.ico` from the site mark and wires PyInstaller/Inno Setup to use it.
 
-## Verified
-- Local Ruff check/format and full pytest suite pass (602 tests).
-- Startup recovery tests mock model and audio behavior; no live NVIDIA GPU/microphone inference is exercised.
-- Previous main CI and packaging jobs passed on the merged windowed-launcher PR; current recovery PR awaits final hosted checks.
+## Verification
+- Last full suite before the branding changes: 610 passed.
+- This branding iteration's full verification is pending.
+- The Windows GUI executable is built but not launched in smoke tests to avoid model downloads and hardware interaction.
 
 ## Next
-- Complete package smoke, diff review, and PR creation; stop for user review/merge.
-- After merge, handle branded app icon/installer artwork as a separate scoped PR.
-- Keep a future CUDA setup wizard separate; require explicit consent and document exact dependencies.
+- Run Ruff/full pytest, build and smoke the Windows bundle, then review and open the branding PR.
+- Wait for review/merge before starting another PR.
+- Keep app icon/signing distinct: this PR adds branding but does not sign the installer.
 
 ## Retained limitations
-- Installed Windows package does not bundle CUDA/cuDNN libraries.
-- Initial Whisper model downloads occur only when engine construction is attempted; recovery choices are user-triggered.
-- Setup installer is unsigned; code signing remains separate work.
+- Windows GPU inference requires compatible external CUDA/cuDNN libraries; recovery offers guidance or an explicit CPU retry but does not install them.
+- The published `cmd-kural==0.1.3` CLI/module version report is known stale; a future package release is needed for that correction.
+- Real GPU, microphone, and hotkey flows need target hardware verification.
