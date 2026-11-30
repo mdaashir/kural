@@ -12,7 +12,7 @@
 [![CUDA: RTX 3050](https://img.shields.io/badge/CUDA-RTX%203050%206GB-76B900.svg)](https://developer.nvidia.com/cuda-zone)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![CI](https://github.com/mdaashir/kural/actions/workflows/ci.yml/badge.svg)](https://github.com/mdaashir/kural/actions/workflows/ci.yml)
-[![Tests: 599](https://img.shields.io/badge/tests-599%20passing-brightgreen.svg)](tests/)
+[![Tests: 610](https://img.shields.io/badge/tests-610%20passing-brightgreen.svg)](tests/)
 
 Kural merges two MIT-licensed upstream projects into one cohesive desktop voice assistant:
 the **GPU speech engine** from `drajb/whisper-local` with the **deep voice-control engine**
@@ -417,7 +417,7 @@ Output:
 - `dist\kural-windows-x64.zip` — portable archive containing both launchers; use `kural.exe` for the tray app and `kural-console.exe` for visible CLI output.
 - `dist\kural-windows-x64-setup.exe` — per-user setup wizard installer (built with Inno Setup, lowest privileges, no admin rights required). It creates a Start Menu shortcut and offers a desktop-shortcut checkbox, selected by default.
 
-The launcher does not install CUDA/cuDNN automatically. Run `kural-console.exe --doctor` to diagnose GPU prerequisites. If NVIDIA inference DLLs are missing, select CPU mode (`device: cpu`, `compute_type: int8`) in Settings; Kural never changes device selection silently. Model initialization errors during a session appear in the status overlay and log. If model initialization fails during the initial runtime constructor, the current launcher still exits before the tray is available; guided startup recovery remains future work. The configured Whisper model downloads on first use.
+If Whisper cannot initialize, the tray stays open with recording and voice commands disabled. Choose **Use CPU (int8) and retry…** from the tray and confirm to use CPU for this session. If the selected model is not cached, the retry may download it. To use CPU on future launches, save `device: cpu` and `compute_type: int8` in **Settings**, then restart Kural. If the tray is unavailable, Kural opens Settings directly. **GPU setup guidance** explains how to use `kural-console.exe --doctor` to identify missing libraries; Kural does not install CUDA/cuDNN or change saved settings automatically.
 
 #### 3. Automated CI / CD & Releases
 

@@ -69,14 +69,14 @@ class TestWhisperEngineDefaults:
 
 
 class TestTranscribeAudio:
-    def test_none_model_returns_load_error_instead_of_silence(self, engine):
+    def test_reload_failure_records_error_without_returning_it_as_text(self, engine):
         engine.model = None
         with patch.object(
             engine, "_load_model", side_effect=RuntimeError("CUDA libraries missing")
         ):
             result = engine.transcribe_audio(np.zeros(16000, dtype=np.float32))
-        assert "CUDA libraries missing" in result
-        assert engine.last_error is not None
+        assert result is None
+        assert "CUDA libraries missing" in engine.last_error
 
     def test_none_model_without_load_error_returns_none(self, engine):
         engine.model = None

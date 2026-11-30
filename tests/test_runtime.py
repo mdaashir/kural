@@ -23,7 +23,16 @@ def isolated_runtime_environment(tmp_path, monkeypatch):
 
 class TestKuralRuntimeStateTransitions:
     def setup_method(self):
-        fake_engine_cls = MagicMock()
+        self.runtime = self._build_runtime()
+        # Most tests exercise dictation formatting, not a captured foreground HWND.
+        self.runtime.config_manager.get_clipboard_config = MagicMock(
+            return_value={"return_to_app": False}
+        )
+
+    def _build_runtime(self):
+        fake_engine = MagicMock(last_error=None)
+        fake_engine.model = MagicMock()
+        fake_engine_cls = MagicMock(return_value=fake_engine)
         fake_vad_cls = MagicMock()
         fake_rec_cls = MagicMock()
         fake_exec_cls = MagicMock()
@@ -39,11 +48,8 @@ class TestKuralRuntimeStateTransitions:
                 },
             ),
         ):
-            self.runtime = KuralRuntime()
-        # Most tests exercise dictation formatting, not a captured foreground HWND.
-        self.runtime.config_manager.get_clipboard_config = MagicMock(
-            return_value={"return_to_app": False}
-        )
+            runtime = KuralRuntime()
+        return runtime
 
     def test_shutdown_requests_audio_restoration(self):
         self.runtime.ducker = MagicMock()
@@ -77,6 +83,25 @@ class TestKuralRuntimeStateTransitions:
         ):
             windowed_main()
         main.assert_called_once_with(["--windowed-launch"])
+
+    def test_windowed_no_arguments_reaches_runtime(self, monkeypatch):
+        import sys
+
+        from kural.__main__ import main
+
+        runtime = MagicMock()
+        monkeypatch.setattr(sys, "frozen", True, raising=False)
+        monkeypatch.setattr(sys, "executable", "C:/Kural/kural.exe")
+        with (
+            patch("kural.engine.log_setup.setup_logging"),
+            patch(
+                "kural.engine.instance_manager.acquire_single_instance_lock", return_value=(True, 1)
+            ),
+            patch("kural.engine.instance_manager.release_single_instance_lock"),
+            patch("kural.runtime.KuralRuntime", return_value=runtime),
+        ):
+            main(["--windowed-launch"])
+        runtime.run.assert_called_once()
 
     def test_windowed_doctor_relaunches_in_console_executable(self, tmp_path):
         import sys
@@ -604,6 +629,150 @@ class TestKuralRuntimeStateTransitions:
         with patch("kural.runtime.insert_text_at_caret") as insert:
             self.runtime.paste_last()
         insert.assert_not_called()
+
+    def test_startup_model_failure_keeps_recovery_ui_but_skips_audio_inputs(self):
+        self.runtime.engine = None
+        self.runtime._model_startup_error = "CUDA DLLs missing"
+        self.runtime.recorder = None
+        self.runtime.streaming = None
+        self.runtime.tray.notify_model_unavailable = MagicMock()
+        assert self.runtime.recorder is None
+        assert self.runtime.streaming is None
+        self.runtime.start_hotkeys = MagicMock(return_value=False)
+        self.runtime.mouse_trigger = MagicMock()
+        self.runtime.overlay = MagicMock()
+        self.runtime.tray = MagicMock()
+        self.runtime.terminal_title = MagicMock()
+        self.runtime.ducker = None
+        self.runtime._running = False
+
+        class StopAfterFirstSleep:
+            @staticmethod
+            def sleep(_seconds):
+                raise KeyboardInterrupt
+
+        with (
+            patch("kural.runtime.time", StopAfterFirstSleep),
+            patch.object(self.runtime, "shutdown") as shutdown,
+        ):
+            self.runtime.run()
+
+        self.runtime.start_hotkeys.assert_not_called()
+        self.runtime.mouse_trigger.start.assert_not_called()
+        self.runtime.tray.start.assert_called_once()
+        self.runtime.tray.notify_model_unavailable.assert_called_once()
+        shutdown.assert_called_once()
+
+    def test_engine_init_rolls_back_partial_audio_services(self):
+        self.runtime.recorder = None
+        self.runtime.streaming = None
+        self.runtime.mouse_trigger = None
+        self.runtime.ducker = None
+        engine = MagicMock(last_error=None)
+        recorder = MagicMock(spec=["shutdown"])
+
+        def fail_after_recorder(_engine):
+            self.runtime.recorder = recorder
+            raise RuntimeError("audio device initialization failed")
+
+        with (
+            patch.object(self.runtime, "_create_engine", return_value=engine),
+            patch.object(
+                self.runtime, "_initialize_audio_services", side_effect=fail_after_recorder
+            ),
+        ):
+            assert self.runtime._try_initialize_engine(self.runtime.whisper_cfg) is False
+
+        recorder.shutdown.assert_called_once()
+        assert self.runtime.engine is None
+        assert self.runtime.recorder is None
+        assert "audio device initialization failed" in self.runtime._model_startup_error
+
+    def test_missing_tray_opens_settings_for_recovery(self):
+        from types import SimpleNamespace
+
+        self.runtime.engine = None
+        self.runtime._model_startup_error = "CUDA DLLs missing"
+        self.runtime._running = True
+        self.runtime.overlay = MagicMock()
+        self.runtime.tray = MagicMock()
+        self.runtime.tray.is_available.return_value = False
+        settings = SimpleNamespace(show=MagicMock())
+        with (
+            patch("kural.ui.settings_window.SettingsWindow", return_value=settings) as window,
+            patch("kural.runtime.time.sleep", side_effect=KeyboardInterrupt),
+            patch.object(self.runtime, "shutdown"),
+        ):
+            self.runtime.run()
+        window.assert_called_once_with(config_manager=self.runtime.config_manager)
+        settings.show.assert_called_once()
+
+    def test_cpu_recovery_enables_capture_for_session_without_saving(self):
+        self.runtime._running = True
+        self.runtime.engine = None
+        self.runtime._model_startup_error = "CUDA DLLs missing"
+        saved_config = self.runtime.config_manager.get_whisper_config()
+        recovered = MagicMock(last_error=None)
+        recorder = MagicMock()
+        with (
+            patch.object(self.runtime, "_create_engine", return_value=recovered) as create,
+            patch.dict(
+                "sys.modules",
+                {"kural.engine.audio_recorder": MagicMock(AudioRecorder=recorder)},
+            ),
+            patch.object(self.runtime, "start_hotkeys", return_value=True) as hotkeys,
+        ):
+            assert self.runtime.retry_with_cpu() is True
+            assert self.runtime.retry_with_cpu() is False
+
+        create.assert_called_once_with({**saved_config, "device": "cpu", "compute_type": "int8"})
+        recorder.assert_called_once()
+        hotkeys.assert_called_once()
+        assert self.runtime.engine is recovered
+        assert self.runtime.streaming._engine is recovered
+        assert self.runtime.config_manager.get_whisper_config() == saved_config
+        assert not self.runtime._model_startup_error
+
+    def test_cpu_recovery_failure_leaves_capture_disabled(self):
+        self.runtime.engine = None
+        self.runtime._model_startup_error = "CUDA DLLs missing"
+        self.runtime.recorder = None
+        self.runtime.streaming = None
+        self.runtime._audio_services_ready = False
+        self.runtime._running = True
+        saved_config = self.runtime.config_manager.get_whisper_config()
+        with (
+            patch.object(
+                self.runtime, "_create_engine", side_effect=RuntimeError("CPU load failed")
+            ),
+            patch.object(self.runtime, "start_hotkeys") as hotkeys,
+        ):
+            assert self.runtime.retry_with_cpu() is False
+
+        hotkeys.assert_not_called()
+        assert self.runtime.engine is None
+        assert self.runtime.recorder is None
+        assert self.runtime._model_startup_error
+        assert self.runtime.config_manager.get_whisper_config() == saved_config
+
+    def test_recovery_does_not_attach_engine_after_exit(self):
+        self.runtime.engine = None
+        self.runtime._model_startup_error = "CUDA DLLs missing"
+        self.runtime._running = True
+        recovered = MagicMock()
+
+        def load(_config):
+            self.runtime.request_exit()
+            return recovered
+
+        with (
+            patch.object(self.runtime, "_create_engine", side_effect=load),
+            patch.object(self.runtime, "_initialize_audio_services") as initialize_audio,
+        ):
+            assert self.runtime.retry_with_cpu() is False
+
+        initialize_audio.assert_not_called()
+        recovered._cancel_idle_timer.assert_called_once()
 
     def test_cancel_when_idle_is_noop(self):
         self.runtime.state = RuntimeState.IDLE

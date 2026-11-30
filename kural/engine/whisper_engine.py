@@ -300,7 +300,7 @@ class WhisperEngine:
 
         self._ensure_model_loaded()
         if self.model is None:
-            return self.last_error
+            return None
 
         self.last_error = None
         self.last_language_outsider = None
