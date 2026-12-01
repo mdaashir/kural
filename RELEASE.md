@@ -192,7 +192,7 @@ The repository Actions variable `PUBLISH_PYPI=true`, protected `pypi` environmen
 
 ### Step 6: Correct CLI Version for the Next Release
 
-The proposed installed-version correction must be merged before packaging the next release. At this handoff, `cmd-kural` 0.1.4 is not published and no `v0.1.4` tag exists. Once the fix is merged, bump the package/lock/docs from 0.1.3 to 0.1.4, build and validate the wheel/sdist, then create a fresh GitHub tag/release; never move or reuse `v0.1.1`, `v0.1.2`, or `v0.1.3`. Verify an isolated `uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.4"` and require both `kural --version` and `kural.__version__` to report 0.1.4. PyPI publishing uses:
+Version 0.1.4 is a release-preparation draft, not yet tagged or published. Before opening a PR, build the wheel and sdist and smoke-test both local artifacts in isolated tool environments. Confirm that `kural --version` and `kural.__version__` match the `cmd-kural` distribution metadata. Create a new tag only after review, merge, and explicit release authorization. Leave existing tags unchanged. The manual PyPI workflow can be dispatched once the authorized tag exists:
 
 ```powershell
 gh workflow run publish-pypi.yml -f tag=v0.1.4

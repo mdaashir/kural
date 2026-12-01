@@ -87,8 +87,13 @@ class TestGetVersion:
         version.assert_called_once_with("cmd-kural")
 
     def test_get_version_repo_checkout(self):
+        import tomllib
+
+        project = tomllib.loads(
+            (Path(__file__).parents[2] / "pyproject.toml").read_text(encoding="utf-8")
+        )["project"]
         with patch("kural.engine.utils.is_installed_package", return_value=False):
-            assert get_version() == "0.1.3-dev"
+            assert get_version() == f"{project['version']}-dev"
 
     def test_get_version_frozen(self, tmp_path):
         meipass = tmp_path / "meipass"
