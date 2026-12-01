@@ -1,26 +1,23 @@
-# Memory — Kural Windows app branding
+# Memory — PyPI uv tool install docs
 
-Last updated: 2026-12-01 03:54 IST
+Last updated: 2026-12-01 07:36 IST
 
 ## Current state
-- `cmd-kural==0.1.3` is published on PyPI; GitHub Release `v0.1.3` assets are checksum-verified. Do not move existing tags.
-- GitHub Pages is live at `https://mdaashir.github.io/kural/`.
-- The headless API image publishes to GHCR; optional Docker Hub publishing requires credentials.
-- PR #106 merged: windowed `kural.exe`, console `kural-console.exe`, installer shortcuts, startup recovery entrypoints.
-- PR #107 merged: tray/settings remain available after model initialization failure; explicit CPU/int8 retry is session-only; CUDA guidance is informational.
-- Current branch `feat/windows-app-branding` adds `packaging/kural.ico` from the site mark and wires PyInstaller/Inno Setup to use it.
+- `cmd-kural==0.1.3` is published on PyPI. Valid install: `uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.3"`; uv exposes the `kural` command from the distribution entry point.
+- For a locally built wheel, once that wheel exists: `uv tool install --python 3.12 --from <path-to-wheel> kural`.
+- PR #108 merged: branded Windows GUI executable and Inno Setup installer with multi-resolution ICO from the existing site mark.
+- Current documentation branch `docs/fix-uv-tool-install-instructions` corrects README, CHANGELOG, RELEASE, SESSION and memory install/status guidance.
+- The separate installed `kural.__version__`/CLI fix is still prepared for a future package release; do not move published tags.
 
 ## Verification
-- Last full suite before the branding changes: 610 passed.
-- This branding iteration's full verification is pending.
-- The Windows GUI executable is built but not launched in smoke tests to avoid model downloads and hardware interaction.
+- Public PyPI install of `cmd-kural[runtime,tray]==0.1.3` succeeded in an isolated uv tool directory; `kural --version` printed `kural 0.1.3`.
+- Site static build and export tests passed earlier in this session.
+- Final Ruff/full tests pending after documentation edits.
 
 ## Next
-- Run Ruff/full pytest, build and smoke the Windows bundle, then review and open the branding PR.
-- Wait for review/merge before starting another PR.
-- Keep app icon/signing distinct: this PR adds branding but does not sign the installer.
+- Run Ruff, pytest, review diff; commit and open the docs PR.
+- Wait for review/merge before the next task.
 
-## Retained limitations
-- Windows GPU inference requires compatible external CUDA/cuDNN libraries; recovery offers guidance or an explicit CPU retry but does not install them.
-- The published `cmd-kural==0.1.3` CLI/module version report is known stale; a future package release is needed for that correction.
-- Real GPU, microphone, and hotkey flows need target hardware verification.
+## Limits
+- The Python distribution does not include the Windows GUI/tray application; use the installer/portable ZIP for desktop Kural.
+- Publishing future distributions requires the configured PyPI OIDC workflow and explicit environment approval.
