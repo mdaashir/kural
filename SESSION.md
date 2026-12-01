@@ -1,41 +1,37 @@
 # SESSION.md
 
 ## Current milestone
-**Kural Windows app branding: native icon for app, setup, and shortcuts**
+**Correct published PyPI `uv tool` install instructions**
 
 ## Current branch
-`feat/windows-app-branding`
+`docs/fix-uv-tool-install-instructions`
 
 ## PR
-To be opened after verification.
+To be opened after checks.
 
 ## Last completed milestone
-- PR #106 merged: separate windowed `kural.exe` and console `kural-console.exe`, GUI Start Menu/desktop shortcuts, and startup model recovery with session-only CPU retry and GPU/Doctor guidance.
-- PR #107 merged: keep tray/settings available on initial model failure and recover via explicit CPU retry; no silent CUDA install or persistent device change.
+- PR #107 merged: startup recovery keeps tray/Settings available after model initialization failure, with explicit session-only CPU retry and GPU guidance.
+- PR #108 merged: native multi-resolution Kural ICO is embedded in the GUI executable and setup installer.
 
-## Current changes
-- Generate a multi-resolution `packaging/kural.ico` from the existing Kural website icon mark.
-- Embed the icon in the PyInstaller windowed executable and Inno Setup installer metadata.
-- Add regression checks that the ICO exists and both packaging definitions reference it.
-- No browser or installer GUI screenshots have been captured yet.
+## Current change
+- Verified a clean uv tool install from the PyPI index: `uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.3"`; `kural --version` reports `kural 0.1.3`.
+- Do not combine an index requirement `cmd-kural==...` with `--from` and a different requested tool name; the verified PyPI install command uses the distribution requirement directly. `--from` remains valid for an explicit local wheel, as documented separately.
+- Updated README and release notes to separate the published PyPI install command from the optional local-wheel smoke command.
 
 ## Verification
-- Pending: Ruff, full pytest, Windows package build and smoke tests.
-- Logo source is the existing `site/public/icon.svg`; no third-party artwork or new dependency.
-- The windowed executable will not be launched during smoke tests to avoid model downloads or GPU/microphone activity.
+- PyPI 0.1.3 isolated install and `kural --version`: passed.
+- Site static build/export tests: passed earlier in this session.
+- Ruff/full tests and diff review: pending after the final Markdown handoff update.
 
-## Next steps
-1. Run required checks and package smoke; inspect the icon and diff.
-2. Commit, push, open PR, and wait for review/merge.
-3. Do not start another PR until this one is merged.
+## Next
+1. Finish memory status, run Ruff and pytest, review diff.
+2. Commit, push, open docs PR with `gh`; wait for review and merge.
 
 ## Decisions
-- Reuse the established site mark and palette for Windows `.ico` at multiple resolutions.
-  Reason: one recognizable Kural identity across site, executable, installer, and shortcuts.
-- Keep terminal diagnostics in the separate console executable.
-  Reason: the GUI launcher must not display a terminal window on normal launch.
+- Public PyPI installs use the matching name: `uv tool install ... "cmd-kural[...]"`.
+  Reason: uv rejects `--from cmd-kural ... kural` because distribution and requested tool names differ.
+- Keep a separate `--from <wheel> kural` example only for local artifact testing.
 
-## Known limitations
-- Installer is unsigned; SmartScreen/signing remains separate.
-- CUDA/cuDNN libraries are external prerequisites; recovery is explicit and does not install them.
-- `cmd-kural` installed-version correction is tracked for a future package release; do not move immutable tags.
+## Limitations
+- `cmd-kural==0.1.3` is currently published. The prepared 0.1.4 version-reporting correction is not yet released; do not move immutable tags.
+- Pages is deployed at `https://mdaashir.github.io/kural/`; Docker image is published to GHCR.

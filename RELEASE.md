@@ -1,6 +1,6 @@
 # Release Guide for Kural
 
-This document outlines maintainer procedures for releasing Kural desktop assets and Python distributions. GitHub Release v0.1.3 publishes the Windows installer, portable ZIP, Python wheel/sdist, and SHA256SUMS. PyPI `cmd-kural` v0.1.3 is also published. A v0.1.4 release is being prepared for recoverable startup when model/CUDA initialization fails; the separate installed CLI/module version-reporting discrepancy remains unresolved. The Windows installer uses windowed GUI and console CLI executables; CUDA/cuDNN inference libraries are not bundled.
+This document outlines maintainer procedures for releasing Kural desktop assets and Python distributions. GitHub Release v0.1.3 publishes the Windows installer, portable ZIP, Python wheel/sdist, and SHA256SUMS. PyPI `cmd-kural` v0.1.3 is also published; a local uv-tool install verified `kural --version` reports 0.1.3. PR #107 adds recoverable startup after model/CUDA initialization failure. The Windows installer uses windowed GUI and console CLI executables; CUDA/cuDNN inference libraries are not bundled.
 
 ---
 
@@ -145,7 +145,7 @@ Test the downloaded Windows setup installer:
 
 Or test `uv tool` installation from the wheel:
 ```powershell
-uv tool install --force .\kural-0.1.0-py3-none-any.whl
+uv tool install --python 3.12 --force .\dist\packages\cmd_kural-0.1.3-py3-none-any.whl
 kural --version
 ```
 
@@ -163,7 +163,7 @@ The owner configured a pending PyPI publisher for `cmd-kural`, which created the
 
 ### Step 2: Verify the PyPI Trusted Publisher
 
-For an existing project you own, use its **Publishing** settings; for a new project, verify the pending publisher from Step 1. Choose **GitHub** with exactly:
+The `cmd-kural` GitHub OIDC publisher is already configured. For future use or to audit it, open its project **Publishing** settings and verify the exact values below. For a different new distribution, register a pending publisher first; pending configuration does not reserve the name.
 
 | PyPI field | Value |
 |---|---|
@@ -188,11 +188,11 @@ The repository Actions variable `PUBLISH_PYPI=true`, protected `pypi` environmen
 - GitHub Release `v0.1.3` was built and verified before the PyPI publish dispatch.
 - The owner approved the `pypi` environment; GitHub Actions run `44860640871` uploaded the wheel and source archive through OIDC.
 - PyPI reports `cmd-kural==0.1.3`; artifact hashes match the built release package files.
-- A fresh `uv tool install --from "cmd-kural[runtime,tray]==0.1.3" kural` succeeded, but exposed a defect: distribution metadata is 0.1.3 while `kural.__version__` and `kural --version` reported 0.1.0. Do not direct users to install 0.1.3 expecting a corrected CLI version.
+- A fresh `uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.3"` succeeded and `kural --version` reports 0.1.3. The `--from ... kural` form is invalid because uv requires the requested tool name to match the distribution name.
 
 ### Step 6: Correct CLI Version for the Next Release
 
-The merged `main` fix changes installed version lookup to use `cmd-kural` metadata and source checkouts to report `0+unknown`. Prepare a new `cmd-kural` version `0.1.4` and a fresh GitHub tag/release; never move or reuse `v0.1.1`, `v0.1.2`, or `v0.1.3`. Verify the new wheel with isolated `uv tool install` and require `kural --version` and `kural.__version__` to report 0.1.4 before publishing. PyPI publishing uses:
+The proposed installed-version correction must be merged before packaging the next release. At this handoff, `cmd-kural` 0.1.4 is not published and no `v0.1.4` tag exists. Once the fix is merged, bump the package/lock/docs from 0.1.3 to 0.1.4, build and validate the wheel/sdist, then create a fresh GitHub tag/release; never move or reuse `v0.1.1`, `v0.1.2`, or `v0.1.3`. Verify an isolated `uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.4"` and require both `kural --version` and `kural.__version__` to report 0.1.4. PyPI publishing uses:
 
 ```powershell
 gh workflow run publish-pypi.yml -f tag=v0.1.4

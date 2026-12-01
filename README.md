@@ -177,21 +177,30 @@ the desktop ZIP is extracted and checked outside the checkout. Checks cover CLI,
 packaged defaults, and desktop dependency imports, not live audio/GPU/UI behavior.
 `--doctor` and `--selftest` remain manual hardware diagnostics, not CI gates.
 
-To install a downloaded wheel as a desktop tool without cloning the repository:
+To install the command-line distribution as a `uv` tool without cloning the repository (the Windows desktop GUI is distributed separately):
 
 ```powershell
-uv tool install --python 3.12 "C:\path\to\cmd_kural-0.1.3-py3-none-any.whl[runtime,tray]"
+uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.3"
 kural --version
 ```
 
-The PyPI distribution is [`cmd-kural`](https://pypi.org/project/cmd-kural/0.1.3/); the import package and executable remain `kural`. Published 0.1.3 installs, but reports stale `kural --version` and `kural.__version__` values (0.1.0). A 0.1.4 correction is being prepared. Until then, use the GitHub Release wheel above if accurate version reporting matters. The unrelated `kural` PyPI project is not this application.
+To test a locally built wheel before publishing it:
+
+```powershell
+uv tool install --python 3.12 --from ".\dist\packages\cmd_kural-0.1.3-py3-none-any.whl[runtime,tray]" kural
+kural --version
+```
+
+The PyPI distribution is [`cmd-kural`](https://pypi.org/project/cmd-kural/0.1.3/); the import package and executable remain `kural`. The unrelated `kural` PyPI project is not this application.
 
 GitHub Releases run only when an existing `v<project.version>` tag is pushed; the tag must
 match `pyproject.toml` exactly. Verified desktop and Python artifacts are attached there.
 PyPI publishing uses the separate manual `.github/workflows/publish-pypi.yml` workflow and
 is disabled unless repository variable `PUBLISH_PYPI=true`. Before publishing, configure
-the exact trusted publisher (pending publisher for a new project) and protected GitHub
-`pypi` environment, and verify their settings. It uses OIDC only; no API token is used,
+the exact trusted publisher and protected GitHub `pypi` environment, then approve the
+manual deployment when requested. The `cmd-kural` publisher is configured. For a future
+new distribution name, add a pending PyPI publisher first; this does not reserve the name.
+It uses OIDC only; no API token is used,
 and pull requests never publish. See [RELEASE.md](RELEASE.md) for exact PyPI setup steps.
 
 ### Running Kural
