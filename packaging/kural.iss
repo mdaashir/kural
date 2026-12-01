@@ -18,6 +18,7 @@ SolidCompression=yes
 WizardStyle=modern
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
+SetupIconFile=..\packaging\kural.ico
 UninstallDisplayIcon={app}\kural.exe
 CreateUninstallRegKey=yes
 
