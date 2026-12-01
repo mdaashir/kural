@@ -1,37 +1,38 @@
 # SESSION.md
 
 ## Current milestone
-**Correct published PyPI `uv tool` install instructions**
+**Prepare v0.1.4 to ship the Windows launcher, startup recovery, and branding**
 
 ## Current branch
-`docs/fix-uv-tool-install-instructions`
+`chore/cmd-kural-v0.1.4-version-fix`
 
 ## PR
-To be opened after checks.
+Not yet opened; local changes are being verified before commit/push.
 
-## Last completed milestone
-- PR #107 merged: startup recovery keeps tray/Settings available after model initialization failure, with explicit session-only CPU retry and GPU guidance.
-- PR #108 merged: native multi-resolution Kural ICO is embedded in the GUI executable and setup installer.
+## Last completed step
+PR #108 merged the windowed launcher, console CLI, and Windows branding; PR #107 merged startup recovery. A clean public PyPI install of `cmd-kural==0.1.3` reports distribution, module, and CLI versions consistently as 0.1.3.
 
-## Current change
-- Verified a clean uv tool install from the PyPI index: `uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.3"`; `kural --version` reports `kural 0.1.3`.
-- Do not combine an index requirement `cmd-kural==...` with `--from` and a different requested tool name; the verified PyPI install command uses the distribution requirement directly. `--from` remains valid for an explicit local wheel, as documented separately.
-- Updated README and release notes to separate the published PyPI install command from the optional local-wheel smoke command.
+## Current changes
+- Proposed bump to `cmd-kural` 0.1.4 so a new release ships the merged desktop UX/recovery/branding work.
+- `uv.lock` regenerated. No v0.1.4 tag, GitHub Release, or PyPI upload was created.
 
 ## Verification
-- PyPI 0.1.3 isolated install and `kural --version`: passed.
-- Site static build/export tests: passed earlier in this session.
-- Ruff/full tests and diff review: pending after the final Markdown handoff update.
+- `uv lock --check`, locked dev resolution, wheel/sdist build, and strict Twine checks passed.
+- Wheel and sdist install with `uv tool`; CLI and module report 0.1.4.
+- Ruff and pytest passed (610 tests).
+- Fresh PyInstaller dual-launcher bundle and extracted ZIP smoke passed; GUI was not launched.
 
-## Next
-1. Finish memory status, run Ruff and pytest, review diff.
-2. Commit, push, open docs PR with `gh`; wait for review and merge.
+## Next steps
+1. Review the final diff and confirm the changelog, README, RELEASE, SESSION and memory describe 0.1.4 as prepared, not released.
+2. Confirm the branch is clean, run final Ruff/pytest checks, then commit, push and open a preparation PR.
+3. Inspect hosted CI. Wait for user review/merge; do not create the v0.1.4 tag or publish without explicit release authorization.
 
 ## Decisions
-- Public PyPI installs use the matching name: `uv tool install ... "cmd-kural[...]"`.
-  Reason: uv rejects `--from cmd-kural ... kural` because distribution and requested tool names differ.
-- Keep a separate `--from <wheel> kural` example only for local artifact testing.
+- Keep distribution name `cmd-kural`, Python import and console command `kural`; v0.1.3 remains immutable.
+- Publish v0.1.4 only after its correction PR merges and the owner authorizes a new tag/release.
+- PyPI OIDC uses the `pypi` environment and is approval-gated; never use an API token.
 
-## Limitations
-- `cmd-kural==0.1.3` is currently published. The prepared 0.1.4 version-reporting correction is not yet released; do not move immutable tags.
-- Pages is deployed at `https://mdaashir.github.io/kural/`; Docker image is published to GHCR.
+## Open prerequisites
+- Before a future PyPI publish, confirm `cmd-kural` remains owned by this account, PyPI Trusted Publisher settings match `mdaashir/kural`, `publish-pypi.yml`, and `pypi`, and the protected GitHub environment plus `PUBLISH_PYPI=true` are intentionally enabled.
+- Docker Hub publishing remains optional and requires Docker Hub credentials or supported OIDC configuration.
+- Future separate work: marketing/docs site polish and any remaining desktop recovery UX, each on its own PR.

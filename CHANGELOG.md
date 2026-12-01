@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ship separate Windows launchers: windowed desktop app (`kural.exe`) and visible console CLI (`kural-console.exe`); Start Menu and optional desktop shortcuts launch the GUI.
 - Recover from initial model-load failures by keeping tray/Settings available, disabling recording until recovery, and offering explicit session-only CPU/int8 retry or CUDA/Doctor guidance without modifying saved device settings.
 - Add a native Kural Windows icon derived from the site mark; embed it in the GUI executable and setup installer/uninstaller.
-- Prepare a corrective `cmd-kural` 0.1.4 release so the installed CLI/module version reports the distribution metadata version; PyPI `cmd-kural` 0.1.3 currently reports stale 0.1.0. Existing tags `v0.1.1`, `v0.1.2`, and `v0.1.3` are immutable and must not be moved or retried.
+- Prepare the next `cmd-kural` release (0.1.4) to ship the merged Windows launcher, startup recovery, and icon changes. Existing release tags remain unchanged.
 
 ### Added
 - A Next.js static-export marketing and documentation site deployed to GitHub Pages at `https://mdaashir.github.io/kural/`, with verified v0.1.3 download links, product overview, user/developer docs, sitemap, and responsive navigation.
@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Notes
 - Published `cmd-kural==0.1.3` installs with `uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.3"`, and `kural --version` reports 0.1.3. Existing release tags are immutable.
-- A separate fix is being prepared so `kural.__version__` reflects the installed distribution version in 0.1.4. Version 0.1.4 is not published yet. After publication, install using `uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.4"`. The import and command names remain `kural`.
+- Version 0.1.4 is not published yet. The Python import and command names remain `kural`.
 
 ## [0.1.0] - 2026-11-20
 
