@@ -332,7 +332,7 @@ commands:
 
 ### Smart Text Features
 
-- **History & productivity stats:** search local JSONL history with `python -m kural --history "meeting"` or run `python -m kural --stats`. Malformed, non-finite, and non-positive legacy audio durations are ignored in timing aggregates, not allowed to crash statistics.
+- **History & productivity stats:** search local JSONL history with `python -m kural --history "meeting"` or run `python -m kural --stats`. Malformed JSON and non-object rows are skipped with a warning and left untouched; invalid durations are ignored in timing aggregates.
 - **Disfluency cleaning:** removes *um*, *uh*, false-start duplicates before delivery.
 - **Spoken punctuation:** *"full stop"* → `.`, *"புள்ளி"* → `.`
 - **Voice rewrites:** *"make it a bullet list"*, *"title case"*, *"camelCase"*, *"snake_case"*

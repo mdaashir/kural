@@ -8,7 +8,6 @@ productivity metrics: words dictated, speaking speed in WPM, time saved compared
 to manual typing, and daily streak. Zero telemetry, 100% private.
 """
 
-import contextlib
 import datetime
 import json
 import logging
@@ -76,8 +75,19 @@ def load_history(storage_dir: str | Path | None = None) -> list[dict]:
             line_str = line.strip()
             if not line_str:
                 continue
-            with contextlib.suppress(json.JSONDecodeError):
-                entries.append(json.loads(line_str))
+            try:
+                entry = json.loads(line_str)
+            except json.JSONDecodeError as exc:
+                logger.warning("Skipping malformed history JSON in %s: %s", path, exc)
+                continue
+            if not isinstance(entry, dict):
+                logger.warning(
+                    "Skipping non-object history entry in %s (JSON type: %s)",
+                    path,
+                    type(entry).__name__,
+                )
+                continue
+            entries.append(entry)
     return entries
 
 
