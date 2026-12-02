@@ -14,6 +14,43 @@ from kural.engine.history import (
 
 
 class TestHistoryStorage:
+    def test_load_history_skips_non_object_and_invalid_json_rows(self, tmp_path, caplog):
+        rows = [
+            "null",
+            "[]",
+            '"scalar"',
+            "{invalid json}",
+            json.dumps(
+                {
+                    "text": "valid dictation words",
+                    "task": "transcribe",
+                    "audio_s": 3,
+                    "ts": "2026-01-01T10:00:00",
+                }
+            ),
+            json.dumps(
+                {
+                    "text": "open chrome",
+                    "task": "command",
+                    "ts": "2026-01-01T11:00:00",
+                }
+            ),
+        ]
+        (tmp_path / "history.jsonl").write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+        entries = load_history(tmp_path)
+        stats = compute_stats(today=datetime.date(2026, 1, 1), storage_dir=tmp_path)
+        results = search_history("valid dictation", storage_dir=tmp_path)
+
+        assert [entry["task"] for entry in entries] == ["transcribe", "command"]
+        assert stats["dictations"] == 1
+        assert stats["commands"] == 1
+        assert stats["total_words"] == 3
+        assert stats["audio_seconds"] == 3.0
+        assert [entry["text"] for entry in results] == ["valid dictation words"]
+        assert "Skipping non-object history entry" in caplog.text
+        assert "Skipping malformed history JSON" in caplog.text
+
     def test_append_and_load_history(self, tmp_path):
         assert load_history(tmp_path) == []
 

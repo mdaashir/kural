@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Skip malformed JSON and valid non-object rows in local history logs so stats, search, and the history browser continue working without rewriting user history.
 - Keep `kural --stats` usable when legacy history entries have malformed, non-finite, or non-positive `audio_s`; unavailable durations no longer crash or corrupt aggregates.
 - Resample Sherpa live partial audio with a stateful SoXR stream so callback boundaries preserve timing/sample count; flush and reset filter state at recognition endpoints and recording boundaries.
 - Execute configured `hotkey` chords and `type` text actions instead of returning success without sending input. Report parse, injection, platform and elevated-window failures honestly.
