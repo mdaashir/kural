@@ -349,6 +349,8 @@ commands:
 
 ### Offline Audio File Transcription (`--transcribe`)
 
+`--format` and `--output` are options for `--transcribe` and are rejected when used alone; `--format` defaults to `text` and output defaults to stdout.
+
 Inspired by [`anomalyco/hex`](https://github.com/anomalyco/hex), Kural can transcribe recorded audio files directly from the command line on your local GPU without running the background live dictation daemon:
 
 ```powershell
