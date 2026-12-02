@@ -1,26 +1,28 @@
 # SESSION.md
 
 ## Current milestone
-**Fix critical cross-spawn advisory in the GitHub Pages site dependency lock**
+**Update GitHub Pages download links to Kural v0.1.4**
 
 ## Current branch
-`fix/site-cross-spawn-security`
+`feat/nextjs-pages-site` (confirm the actual branch before commit)
 
 ## PR
-To be opened after verification.
+To be opened after final verification.
 
-## Finding and change
-- Dependabot alert #1 identifies critical `cross-spawn` <7.1.0 command injection through the site's development dependency chain `eslint -> cross-spawn`.
-- Update only `site/package-lock.json` to patched `cross-spawn` 7.1.2; no manifest range or production dependency change.
+## Change
+- Updated the site release base and downloads page from v0.1.3 to published v0.1.4: Windows setup/portable ZIP, PyPI project, wheel, and release notes.
+- Updated homepage release label and added export assertions that pin the displayed version, download links, and valid `uv tool install` command.
 
 ## Verification
-- `npm ci --ignore-scripts`, `npm audit --audit-level=low`: zero vulnerabilities.
-- Site typecheck, lint, static export, and four export tests pass.
-- Ruff passes; pytest: 610 passed; `git diff --check` passes.
+- Site `npm ci`, typecheck, lint, static build/export, and 4 export tests: passed.
+- Python Ruff checks and full suite: passed (610 tests).
+- `git diff --check`: passed.
+- Live Pages source had stale v0.1.3 links; this PR updates source and validates generated export locally. Deployment is only after merge.
 
 ## Next
-- Review diff, commit/push, open PR, wait for merge.
-- Confirm Dependabot alert #1 closes after default-branch merge.
+- Inspect actual branch, commit, push, open focused PR, and wait for review/merge.
+- After deployment, confirm Pages download links point to v0.1.4.
 
-## Limits
-- No lockfile update can guarantee safety if an affected package range is reintroduced later; retain dependency audit in CI.
+## Safeguards
+- Do not create or move release tags or republish packages for this site-only fix.
+- Preserve GitHub Pages project base path `/kural/`.

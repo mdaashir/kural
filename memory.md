@@ -1,17 +1,19 @@
-# Memory — Site dependency security fix
+# Memory — GitHub Pages v0.1.4 download links
 
 Last updated: 2026-12-02
 
-## Current state
-- Dependabot alert #1 flags critical `cross-spawn` 7.0.6 (Windows command injection) through site dev dependency `eslint -> cross-spawn`.
-- Branch `fix/site-cross-spawn-security` updates only `site/package-lock.json` to patched 7.1.2; package manifest ranges are unchanged.
+## Current release state
+- GitHub Release `v0.1.4` and PyPI `cmd-kural==0.1.4` are published; their assets and SHA256SUMS were verified.
+- Pages is deployed at `https://mdaashir.github.io/kural/`; GHCR hosts the headless API image.
+
+## This site follow-up
+- The deployed Next.js downloads source had remained on v0.1.3. This branch updates shared release base, page labels/PyPI/wheel/release URLs, and a static-export regression that checks the v0.1.4 links and exact uv tool command.
+- No release/tag/package changes. Pages deployment runs only after the site PR is merged to main.
 
 ## Verification
-- Clean npm install, `npm audit --audit-level=low`: zero vulnerabilities.
-- Site typecheck, lint, static export, and four export tests pass.
-- Ruff passes and pytest reports 610 passed.
-- GitHub Pages is deployed at `https://mdaashir.github.io/kural/`; separately track its known v0.1.3 download links in `site/lib/site.ts`.
+- npm ci, typecheck, lint, static export, and four site export tests passed.
+- Ruff passed; pytest passed 610 tests; diff check passed.
 
 ## Next
-- Commit and open focused PR, wait for merge.
-- Verify Dependabot alert #1 closes after merge to main.
+- Finish review, commit/push/open a focused PR, and wait for merge.
+- Verify live Pages links after deployment.
