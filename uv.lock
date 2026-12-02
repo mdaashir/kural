@@ -163,6 +163,7 @@ dev = [
 runtime = [
     { name = "faster-whisper" },
     { name = "global-hotkeys" },
+    { name = "keyboard" },
     { name = "pyperclip" },
     { name = "sounddevice" },
     { name = "soxr" },
@@ -185,6 +186,7 @@ requires-dist = [
     { name = "faster-whisper", marker = "extra == 'runtime'", specifier = ">=1.0.0" },
     { name = "faster-whisper", marker = "extra == 'server'", specifier = ">=1.0.0" },
     { name = "global-hotkeys", marker = "extra == 'runtime'", specifier = ">=0.1.0" },
+    { name = "keyboard", marker = "extra == 'runtime'", specifier = ">=0.13.5" },
     { name = "numpy", specifier = ">=1.26.0" },
     { name = "pillow", marker = "extra == 'tray'", specifier = ">=10.0.0" },
     { name = "pyinstaller", marker = "extra == 'dev'", specifier = ">=6.0" },

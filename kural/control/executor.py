@@ -4,12 +4,14 @@
 
 import logging
 import subprocess
+import sys
 import urllib.parse
 import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 
 from kural.config.defaults_merge import load_layered
+from kural.control import windows
 from kural.control.app_index import AppIndex
 from kural.control.guardrails import Guardrails, default_guardrails
 from kural.control.llm_fallback import LocalLLMFallback
@@ -63,6 +65,14 @@ class CommandExecutor:
             self.commands_yaml_path = Path(commands_yaml_path)
 
         self._user_commands = self._load_user_commands()
+
+    @staticmethod
+    def _get_keyboard_backend():
+        if sys.platform != "win32":
+            raise OSError("Configured keyboard actions are supported on Windows only")
+        import keyboard
+
+        return keyboard
 
     def _load_user_commands(self) -> list[dict]:
         """Load user-defined and default commands from commands.yaml."""
@@ -171,17 +181,64 @@ class CommandExecutor:
                     success=False, feedback=f"Failed to run: {e}", action_type="yaml_run"
                 )
 
-        # Hotkey simulation command
+        # Keyboard commands are supported only on the Windows desktop runtime.
         if "hotkey" in cmd:
-            return CommandResult(
-                success=True, feedback=f"Shortcut: {cmd['hotkey']}", action_type="yaml_hotkey"
-            )
+            hotkey = cmd["hotkey"]
+            if not isinstance(hotkey, str) or not hotkey.strip():
+                return CommandResult(
+                    success=False, feedback="Invalid hotkey command", action_type="yaml_hotkey"
+                )
+            try:
+                keyboard = self._get_keyboard_backend()
+                keyboard.parse_hotkey(hotkey)
+                elevated, warning = windows.check_foreground_elevation()
+                if elevated:
+                    return CommandResult(success=False, feedback=warning, action_type="yaml_hotkey")
+                keyboard.send(hotkey, do_press=True, do_release=True)
+                return CommandResult(
+                    success=True, feedback=f"Shortcut: {hotkey}", action_type="yaml_hotkey"
+                )
+            except Exception as exc:
+                logger.warning("Could not send custom hotkey %r: %s", hotkey, exc)
+                return CommandResult(
+                    success=False,
+                    feedback=f"Could not send shortcut '{hotkey}': {exc}",
+                    action_type="yaml_hotkey",
+                )
 
         # Type text command
         if "type" in cmd:
-            return CommandResult(
-                success=True, feedback=f"Typed: {cmd['type']}", action_type="yaml_type"
-            )
+            text = cmd["type"]
+            if not isinstance(text, str) or not text:
+                return CommandResult(
+                    success=False, feedback="Invalid type command", action_type="yaml_type"
+                )
+            try:
+                if sys.platform != "win32":
+                    return CommandResult(
+                        success=False,
+                        feedback="Typing configured command text is supported on Windows only",
+                        action_type="yaml_type",
+                    )
+                elevated, warning = windows.check_foreground_elevation()
+                if elevated:
+                    return CommandResult(success=False, feedback=warning, action_type="yaml_type")
+                if not windows.type_text_at_caret(text):
+                    return CommandResult(
+                        success=False,
+                        feedback="Could not type configured command text",
+                        action_type="yaml_type",
+                    )
+                return CommandResult(
+                    success=True, feedback=f"Typed: {text}", action_type="yaml_type"
+                )
+            except Exception as exc:
+                logger.warning("Could not type configured command text: %s", exc)
+                return CommandResult(
+                    success=False,
+                    feedback=f"Could not type configured command text: {exc}",
+                    action_type="yaml_type",
+                )
 
         return CommandResult(
             success=False,
