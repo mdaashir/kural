@@ -1,30 +1,34 @@
 # SESSION.md
 
 ## Current milestone
-**Prevent voice transforms from retaining text in Incognito**
+**Preserve live streaming resampler state across microphone callbacks**
 
 ## Current branch
-`fix/incognito-transform-retention`
+`fix/streaming-resampler-state`
 
 ## PR
-To be opened after final review.
+To be opened after final review and checks.
 
 ## Finding and change
-- Confirmed a real Incognito privacy gap: “wrap that in quotes” and similar voice transforms record rewritten selected/last-take text in `CommandExecutor`'s ledger without checking Incognito.
-- Added a live `may_retain_text` callback to `CommandExecutor`. Runtime wires it to the current Incognito state; transformed output is still inserted but is not recorded while Incognito is active.
-- Normal mode and other executor callers retain existing behavior.
+- Reproduced callback-boundary drift in Sherpa live preview: independently resampling 48 kHz chunks of 1 sample yielded zero output samples, while 2-sample chunks yielded 24,000 instead of the expected 16,000.
+- Replaced per-callback soxr resampling with a stateful `ResampleStream` per continuous recognition segment.
+- Flush filter-delayed samples before Sherpa endpoint finalization and recording-stop finalization; reset/recreate filter state on recognizer reset or sample-rate change.
+- Whole-buffer final Whisper audio path is unchanged.
 
 ## Verification
-- Targeted executor tests: 14 passed.
-- Ruff check and format passed (145 files).
-- Full Python suite: 613 passed.
+- Focused streaming recognizer/delivery tests: 27 passed.
+- `ruff check .`, `ruff format --check .`: passed (145 files).
+- `pytest -q`: 629 passed.
 - `git diff --check`: passed.
 
-## Next
-1. Review/commit/push this focused change and open one PR.
-2. Wait for review and merge before another task.
-3. Check that the relevant privacy/security CI passes.
-
 ## Limits
-- The regression uses fake selected text and an in-memory ledger; no user content is accessed.
-- No network access, external services, GPU, or microphone used.
+- Resampling is validated against local soxr whole-buffer output at 48 kHz and 44.1 kHz using uneven synthetic chunks.
+- Live microphone, Sherpa model, GPU and overlay timing were not exercised.
+
+## Next
+- Complete diff review, commit, push and open one PR; inspect hosted checks.
+- Wait for review/merge before another change.
+
+## Safeguards
+- Do not alter existing release tags or publish a release as part of this fix.
+- Follow `AGENTS.md` branch, test, review and PR process.
