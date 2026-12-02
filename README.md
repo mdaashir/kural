@@ -5,7 +5,7 @@
 
 > Offline speech-to-text, voice typing, and voice commands for Windows. Powered by local GPU-accelerated Whisper; supports English, Tamil, and Tanglish without cloud transcription.
 
-**Latest release: [Kural v0.1.3](https://github.com/mdaashir/kural/releases/tag/v0.1.3)** — download the [Windows installer](https://github.com/mdaashir/kural/releases/download/v0.1.3/kural-windows-x64-setup.exe), [portable Windows bundle](https://github.com/mdaashir/kural/releases/download/v0.1.3/kural-windows-x64.zip), or [Python wheel](https://github.com/mdaashir/kural/releases/download/v0.1.3/cmd_kural-0.1.3-py3-none-any.whl). Verify downloads with the release [SHA256SUMS](https://github.com/mdaashir/kural/releases/download/v0.1.3/SHA256SUMS).
+**Latest release: [Kural v0.1.4](https://github.com/mdaashir/kural/releases/tag/v0.1.4)** — download the [Windows installer](https://github.com/mdaashir/kural/releases/download/v0.1.4/kural-windows-x64-setup.exe), [portable Windows bundle](https://github.com/mdaashir/kural/releases/download/v0.1.4/kural-windows-x64.zip), or [Python wheel](https://github.com/mdaashir/kural/releases/download/v0.1.4/cmd_kural-0.1.4-py3-none-any.whl). Verify downloads with the release [SHA256SUMS](https://github.com/mdaashir/kural/releases/download/v0.1.4/SHA256SUMS).
 
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/)
 [![Platform: Windows 11](https://img.shields.io/badge/platform-Windows%2011-0078D6.svg)](https://www.microsoft.com/windows)
@@ -180,18 +180,18 @@ packaged defaults, and desktop dependency imports, not live audio/GPU/UI behavio
 To install the command-line distribution as a `uv` tool without cloning the repository (the Windows desktop GUI is distributed separately):
 
 ```powershell
-uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.3"
+uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.4"
 kural --version
 ```
 
 To test a locally built wheel before publishing it:
 
 ```powershell
-uv tool install --python 3.12 --from ".\dist\packages\cmd_kural-0.1.3-py3-none-any.whl[runtime,tray]" kural
+uv tool install --python 3.12 --from ".\dist\packages\cmd_kural-0.1.4-py3-none-any.whl[runtime,tray]" kural
 kural --version
 ```
 
-The PyPI distribution is [`cmd-kural`](https://pypi.org/project/cmd-kural/0.1.3/); the import package and executable remain `kural`. The unrelated `kural` PyPI project is not this application.
+The PyPI distribution is [`cmd-kural`](https://pypi.org/project/cmd-kural/0.1.4/); the import package and executable remain `kural`. The unrelated `kural` PyPI project is not this application.
 
 GitHub Releases run only when an existing `v<project.version>` tag is pushed; the tag must
 match `pyproject.toml` exactly. Verified desktop and Python artifacts are attached there.
@@ -385,7 +385,7 @@ curl http://127.0.0.1:7777/health
 
 ### Marketing & Documentation Site (GitHub Pages)
 
-The static [Next.js site](site/) contains the product overview, verified v0.1.3 download links, quickstart, voice-command reference, configuration guide, API/container notes, and troubleshooting. It is live and deployed at **https://mdaashir.github.io/kural/**. Build and verify it locally:
+The static [Next.js site](site/) contains the product overview, current v0.1.4 download links, quickstart, voice-command reference, configuration guide, API/container notes, and troubleshooting. It is live and deployed at **https://mdaashir.github.io/kural/**. Build and verify it locally:
 
 ```powershell
 cd site
@@ -413,7 +413,7 @@ python -m benchmarks.run --models large-v3-turbo --device cuda --compute-type fl
 ```powershell
 uv build
 ```
-Outputs: `dist/cmd_kural-0.1.3-py3-none-any.whl` and `dist/cmd_kural-0.1.3.tar.gz`.
+Outputs: `dist/cmd_kural-0.1.4-py3-none-any.whl` and `dist/cmd_kural-0.1.4.tar.gz`.
 
 #### 2. Standalone Windows Desktop App & Setup Installer
 
@@ -430,7 +430,7 @@ If Whisper cannot initialize, the tray stays open with recording and voice comma
 
 #### 3. Automated CI / CD & Releases
 
-- **Continuous Integration (`.github/workflows/ci.yml`):** Runs on every push and pull request to `main`. Checks Ruff formatting, lints the codebase, executes all 579 offline unit tests, verifies package metadata (`twine check`), builds wheel/sdist distributions with smoke tests outside the repo, compiles the standalone desktop bundle, and smoke-tests both the portable `kural.exe` and silent installer.
+- **Continuous Integration (`.github/workflows/ci.yml`):** Runs on every push and pull request to `main`. Checks Ruff formatting, lints the codebase, executes the offline unit test suite, verifies package metadata (`twine check`), builds wheel/sdist distributions with smoke tests outside the repo, compiles the standalone desktop bundle, and smoke-tests both the portable `kural.exe` and silent installer.
 - **Release Automation (`.github/workflows/release.yml`):** Triggered on version tags (`v*.*.*`) or via manual dispatch with a validated existing tag. Validates tag ancestry against `main`, executes the verified build pipeline, verifies the complete artifact set, generates cryptographically verified `SHA256SUMS`, creates an official GitHub Release with all binary assets attached, and optionally publishes to PyPI when trusted publishing is enabled. See [RELEASE.md](RELEASE.md) for maintainer procedures and [CHANGELOG.md](CHANGELOG.md) for full version history.
 
 ---

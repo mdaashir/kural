@@ -1,6 +1,6 @@
 # Release Guide for Kural
 
-This document outlines maintainer procedures for releasing Kural desktop assets and Python distributions. GitHub Release v0.1.3 publishes the Windows installer, portable ZIP, Python wheel/sdist, and SHA256SUMS. PyPI `cmd-kural` v0.1.3 is also published; a local uv-tool install verified `kural --version` reports 0.1.3. PR #107 adds recoverable startup after model/CUDA initialization failure. The Windows installer uses windowed GUI and console CLI executables; CUDA/cuDNN inference libraries are not bundled.
+This document outlines maintainer procedures for releasing Kural desktop assets and Python distributions. GitHub Release v0.1.4 publishes the Windows installer, portable ZIP, Python wheel/sdist, and SHA256SUMS. PyPI `cmd-kural` v0.1.4 is published through the protected OIDC workflow, and an isolated uv-tool install reports matching distribution/module/CLI version 0.1.4. The Windows installer uses windowed GUI and console CLI executables; CUDA/cuDNN inference libraries are not bundled.
 
 ---
 
@@ -36,7 +36,7 @@ Kural uses automated GitHub Actions workflows to validate, package, and publish 
    - Publishes the Python distribution named `cmd-kural` (the import package and CLI remain `kural`).
    - Requires the repository variable `PUBLISH_PYPI=true`, the protected GitHub Environment `pypi`, and a matching PyPI Trusted Publisher.
    - Uses OIDC without long-lived API tokens. It is a manual, tag-validating workflow separate from the GitHub Release workflow.
-   - GitHub Release `v0.1.3` provides the Windows installer, portable ZIP, Python wheel/sdist, and `SHA256SUMS` (see [GitHub Releases](https://github.com/mdaashir/kural/releases)). PyPI separately publishes `cmd-kural==0.1.3`; its import package and console command remain `kural`. Earlier failed tags `v0.1.1` and `v0.1.2` are immutable and must not be moved or retried.
+   - GitHub Release `v0.1.4` provides the Windows installer, portable ZIP, Python wheel/sdist, and `SHA256SUMS` (see [GitHub Releases](https://github.com/mdaashir/kural/releases)). PyPI separately publishes `cmd-kural==0.1.4`; its import package and console command remain `kural`. Earlier tags are immutable and must not be moved or retried.
 
 ---
 
@@ -145,13 +145,13 @@ Test the downloaded Windows setup installer:
 
 Or test `uv tool` installation from the wheel:
 ```powershell
-uv tool install --python 3.12 --force .\dist\packages\cmd_kural-0.1.3-py3-none-any.whl
+uv tool install --python 3.12 --force .\dist\packages\cmd_kural-0.1.4-py3-none-any.whl
 kural --version
 ```
 
 ---
 
-## 6. PyPI Trusted Publisher (`cmd-kural`)
+## 6. PyPI Trusted Publisher (`cmd-kural`; historical setup and release record)
 
 `cmd-kural==0.1.3` was published to PyPI from GitHub Actions run `44860640871` after approval of the protected `pypi` environment. The GitHub Release v0.1.3 remains the source for desktop installer/ZIP assets; PyPI receives only the Python wheel and source archive. The older `kural` name belongs to an unrelated project. Failed tags v0.1.1 and v0.1.2 remain immutable and were not moved or retried.
 
@@ -183,22 +183,25 @@ In repository **Settings → Environments → New environment**, create an envir
 
 The repository Actions variable `PUBLISH_PYPI=true`, protected `pypi` environment, and PyPI OIDC publisher are configured. The publish workflow requires manual dispatch and environment approval; it does not run automatically on GitHub Release tags.
 
-### Step 5: Publish and Verify cmd-kural 0.1.3 (completed)
+### Step 5: Publish and Verify cmd-kural 0.1.3 (completed; historical)
 
 - GitHub Release `v0.1.3` was built and verified before the PyPI publish dispatch.
 - The owner approved the `pypi` environment; GitHub Actions run `44860640871` uploaded the wheel and source archive through OIDC.
 - PyPI reports `cmd-kural==0.1.3`; artifact hashes match the built release package files.
 - A fresh `uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.3"` succeeded and `kural --version` reports 0.1.3. The `--from ... kural` form is invalid because uv requires the requested tool name to match the distribution name.
 
-### Step 6: Correct CLI Version for the Next Release
+### Step 6: Verify the Published v0.1.4 Package
 
-Version 0.1.4 is a release-preparation draft, not yet tagged or published. Before opening a PR, build the wheel and sdist and smoke-test both local artifacts in isolated tool environments. Confirm that `kural --version` and `kural.__version__` match the `cmd-kural` distribution metadata. Create a new tag only after review, merge, and explicit release authorization. Leave existing tags unchanged. The manual PyPI workflow can be dispatched once the authorized tag exists:
+Release `v0.1.4` and PyPI distribution `cmd-kural==0.1.4` are published. Workflow run [46723472768](https://github.com/mdaashir/kural/actions/runs/46723472768) validated the tag, ran tests, built the wheel/sdist and Windows desktop artifacts, checked the complete artifact set and generated checksums, then created the GitHub Release. After approval of the protected `pypi` environment, run [46724665056](https://github.com/mdaashir/kural/actions/runs/46724665056) uploaded the Python artifacts through OIDC. A fresh isolated uv-tool install confirmed `kural --version`, `kural.__version__`, and `cmd-kural` metadata all report 0.1.4.
+
+Current install command:
 
 ```powershell
-gh workflow run publish-pypi.yml -f tag=v0.1.4
+uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.4"
+kural --version
 ```
 
-Approve the protected environment when requested; then verify the uploaded artifacts at `https://pypi.org/project/cmd-kural/0.1.4/`. PyPI publishing uploads only the Python wheel/sdist; desktop artifacts remain on the GitHub Release, while GHCR and GitHub Pages are separate publishing/deployment workflows. Do not create or push release tags without explicit release authorization.
+PyPI contains only the Python wheel/sdist; Windows desktop artifacts remain on the [GitHub Release](https://github.com/mdaashir/kural/releases/tag/v0.1.4). GHCR and GitHub Pages are separate distribution/deployment channels. Never move or reuse immutable release tags.
 
 ---
 
@@ -220,13 +223,8 @@ Kural's headless Whisper API server is packaged as an OCI container image via `.
 
 If a critical issue is discovered post-release:
 
-1. **Delete the GitHub Release & Tag:**
-   ```powershell
-   gh release delete v0.1.0 --yes
-   git push --delete origin v0.1.0
-   git tag -d v0.1.0
-   ```
-2. **Publish a Patch Release (`v0.1.3`, if `v0.1.2` is current):**
+1. **Delete the GitHub Release & Tag only if that release itself is defective.** Never delete or replace a published tag merely to roll back code; PyPI artifacts are immutable and must not be overwritten.
+2. **Publish a Patch Release (for the next unused version, e.g. `v0.1.5` after `v0.1.4`):**
    - Fix the issue on a branch following the `AGENTS.md` workflow.
    - Bump version in `pyproject.toml` to the next unused patch version.
    - Update `CHANGELOG.md` and `uv.lock`.

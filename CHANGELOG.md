@@ -13,15 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ship separate Windows launchers: windowed desktop app (`kural.exe`) and visible console CLI (`kural-console.exe`); Start Menu and optional desktop shortcuts launch the GUI.
 - Recover from initial model-load failures by keeping tray/Settings available, disabling recording until recovery, and offering explicit session-only CPU/int8 retry or CUDA/Doctor guidance without modifying saved device settings.
 - Add a native Kural Windows icon derived from the site mark; embed it in the GUI executable and setup installer/uninstaller.
-- Prepare the next `cmd-kural` release (0.1.4) to ship the merged Windows launcher, startup recovery, and icon changes. Existing release tags remain unchanged.
+- Publish `cmd-kural==0.1.4` to PyPI with the merged Windows launcher, startup recovery, and branding updates. The index-install smoke verifies that distribution metadata, `kural.__version__`, and `kural --version` all report 0.1.4.
 
 ### Added
-- A Next.js static-export marketing and documentation site deployed to GitHub Pages at `https://mdaashir.github.io/kural/`, with verified v0.1.3 download links, product overview, user/developer docs, sitemap, and responsive navigation.
+- A Next.js static-export marketing and documentation site deployed to GitHub Pages at `https://mdaashir.github.io/kural/`, with product overview, user/developer docs, sitemap, and responsive navigation. Its download links still target v0.1.3 and require a follow-up update to v0.1.4.
 - Containerization for headless Whisper API: multi-stage Linux `Dockerfile` (non-root `kural` user, healthcheck, `ffmpeg`), `docker-compose.yml` (loopback-bound to `127.0.0.1:7777` for privacy), and GitHub Actions automated build/push workflow (`.github/workflows/docker.yml`) publishing to GitHub Container Registry (`ghcr.io/mdaashir/kural`).
 - Optional `server` dependency extra in `pyproject.toml` containing `faster-whisper`, `soxr`, and `soundfile` for lightweight headless deployments without Windows desktop GUI/hotkey libraries.
 
 ### Changed
-- The Python distribution is `cmd-kural` while its import package and console command remain `kural`. GitHub Release v0.1.3 and PyPI cmd-kural 0.1.3 are published; earlier v0.1.1 and v0.1.2 tags remain immutable failed attempts.
+- The Python distribution is `cmd-kural` while its import package and console command remain `kural`. Initial GitHub Release v0.1.3 and PyPI cmd-kural 0.1.3 were published before v0.1.4; failed tags v0.1.1 and v0.1.2 remain immutable.
 - Add a manually triggered, OIDC-only PyPI publisher gated by the `PUBLISH_PYPI=true` repository variable and protected `pypi` environment.
 
 ### Fixed
@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Notes
 - Published `cmd-kural==0.1.3` installs with `uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.3"`, and `kural --version` reports 0.1.3. Existing release tags are immutable.
-- Version 0.1.4 is not published yet. The Python import and command names remain `kural`.
+- Install the published Python CLI with `uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.4"`; the import and executable command remain `kural`.
 
 ## [0.1.0] - 2026-11-20
 
