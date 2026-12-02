@@ -414,7 +414,8 @@ def type_text_at_caret(text: str) -> bool:
         return events
 
     user32 = ctypes.windll.user32
-    for char in text.replace("\r\n", "\n"):
+    normalized_text = text.replace("\r\n", "\n").replace("\r", "\n")
+    for char in normalized_text:
         char_events = _build_events(char)
         arr = (_INPUT * len(char_events))()
         for idx, (vk, scan, flags) in enumerate(char_events):

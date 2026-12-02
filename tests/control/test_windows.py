@@ -102,6 +102,36 @@ class TestWindowState:
             assert ok is True
             assert mock_send.call_count >= 10
 
+    def test_type_text_normalizes_all_newline_forms_to_one_enter(self):
+        from kural.control.windows import type_text_at_caret
+
+        cases = [("\n", 1), ("\r\n", 1), ("\r", 1), ("\r\r\n", 2)]
+        for newline, expected_enters in cases:
+            events = []
+
+            def record_input(_count, inputs, _size, captured=events):
+                for item in inputs:
+                    key = item.u.ki
+                    captured.append((int(key.wVk), int(key.wScan), int(key.dwFlags)))
+                return len(inputs)
+
+            with (
+                patch("ctypes.windll.user32.SendInput", side_effect=record_input),
+                patch(
+                    "kural.control.windows.check_foreground_elevation",
+                    return_value=(False, ""),
+                ),
+                patch("sys.platform", "win32"),
+                patch("time.sleep"),
+            ):
+                assert type_text_at_caret(f"குரல்{newline}தமிழ்") is True
+
+            enter_events = [event for event in events if event[0] == 0x0D]
+            unicode_events = [event for event in events if event[2] & 0x0004]
+            assert len(enter_events) == expected_enters * 2
+            assert len(unicode_events) == len("குரல்தமிழ்".encode("utf-16-le")) // 2 * 2
+            assert all(event[2] & 0x0002 for event in events[1::2])
+
     def test_insert_text_at_caret_fallback_on_clipboard_error(self):
         from unittest.mock import MagicMock
 

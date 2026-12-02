@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Normalize CRLF, CR and LF in direct keyboard typing so Windows line breaks produce one Enter action each, while preserving surrounding Unicode text.
 - Route `--format` and `--output` from the windowed executable to the console CLI, and reject either option when `--transcribe` is omitted.
 - Skip malformed JSON and valid non-object rows in local history logs so stats, search, and the history browser continue working without rewriting user history.
 - Keep `kural --stats` usable when legacy history entries have malformed, non-finite, or non-positive `audio_s`; unavailable durations no longer crash or corrupt aggregates.
