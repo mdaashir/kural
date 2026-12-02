@@ -1,28 +1,30 @@
 # SESSION.md
 
 ## Current milestone
-**Update GitHub Pages download links to Kural v0.1.4**
+**Prevent voice transforms from retaining text in Incognito**
 
 ## Current branch
-`feat/nextjs-pages-site` (confirm the actual branch before commit)
+`fix/incognito-transform-retention`
 
 ## PR
-To be opened after final verification.
+To be opened after final review.
 
-## Change
-- Updated the site release base and downloads page from v0.1.3 to published v0.1.4: Windows setup/portable ZIP, PyPI project, wheel, and release notes.
-- Updated homepage release label and added export assertions that pin the displayed version, download links, and valid `uv tool install` command.
+## Finding and change
+- Confirmed a real Incognito privacy gap: “wrap that in quotes” and similar voice transforms record rewritten selected/last-take text in `CommandExecutor`'s ledger without checking Incognito.
+- Added a live `may_retain_text` callback to `CommandExecutor`. Runtime wires it to the current Incognito state; transformed output is still inserted but is not recorded while Incognito is active.
+- Normal mode and other executor callers retain existing behavior.
 
 ## Verification
-- Site `npm ci`, typecheck, lint, static build/export, and 4 export tests: passed.
-- Python Ruff checks and full suite: passed (610 tests).
+- Targeted executor tests: 14 passed.
+- Ruff check and format passed (145 files).
+- Full Python suite: 613 passed.
 - `git diff --check`: passed.
-- Live Pages source had stale v0.1.3 links; this PR updates source and validates generated export locally. Deployment is only after merge.
 
 ## Next
-- Inspect actual branch, commit, push, open focused PR, and wait for review/merge.
-- After deployment, confirm Pages download links point to v0.1.4.
+1. Review/commit/push this focused change and open one PR.
+2. Wait for review and merge before another task.
+3. Check that the relevant privacy/security CI passes.
 
-## Safeguards
-- Do not create or move release tags or republish packages for this site-only fix.
-- Preserve GitHub Pages project base path `/kural/`.
+## Limits
+- The regression uses fake selected text and an in-memory ledger; no user content is accessed.
+- No network access, external services, GPU, or microphone used.

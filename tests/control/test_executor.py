@@ -90,6 +90,76 @@ class TestCommandExecutor:
             assert res.action_type == "web_search"
             mock_web.assert_called_once()
 
+    def test_transform_does_not_record_text_when_incognito(self):
+        ledger = MagicMock()
+        ledger.last.return_value = "private text"
+        incognito = {"enabled": True}
+        with patch("kural.control.executor.load_layered", return_value=([], {})):
+            executor = CommandExecutor(
+                app_index=self.mock_app_index,
+                guardrails=self.mock_guardrails,
+                commands_yaml_path="dummy.yaml",
+                ledger=ledger,
+                may_retain_text=lambda: not incognito["enabled"],
+            )
+
+        with (
+            patch("kural.control.windows.get_selected_text", return_value=""),
+            patch("kural.control.windows.insert_text_at_caret"),
+            patch("kural.engine.transforms.apply_smart_transform", return_value='"private text"'),
+        ):
+            result = executor.execute("wrap that in quotes")
+
+        assert result.success is True
+        ledger.record.assert_not_called()
+
+    def test_transform_respects_live_incognito_state(self):
+        ledger = MagicMock()
+        ledger.last.return_value = "private text"
+        incognito = {"enabled": False}
+        with patch("kural.control.executor.load_layered", return_value=([], {})):
+            executor = CommandExecutor(
+                app_index=self.mock_app_index,
+                guardrails=self.mock_guardrails,
+                commands_yaml_path="dummy.yaml",
+                ledger=ledger,
+                may_retain_text=lambda: not incognito["enabled"],
+            )
+
+        with (
+            patch("kural.control.windows.get_selected_text", return_value=""),
+            patch("kural.control.windows.insert_text_at_caret"),
+            patch("kural.engine.transforms.apply_smart_transform", return_value='"private text"'),
+        ):
+            assert executor.execute("wrap that in quotes").success is True
+            ledger.record.assert_called_once_with('"private text"')
+
+            incognito["enabled"] = True
+            assert executor.execute("wrap that in quotes").success is True
+            ledger.record.assert_called_once_with('"private text"')
+
+    def test_transform_records_text_when_retention_allowed(self):
+        ledger = MagicMock()
+        ledger.last.return_value = "normal text"
+        with patch("kural.control.executor.load_layered", return_value=([], {})):
+            executor = CommandExecutor(
+                app_index=self.mock_app_index,
+                guardrails=self.mock_guardrails,
+                commands_yaml_path="dummy.yaml",
+                ledger=ledger,
+                may_retain_text=lambda: True,
+            )
+
+        with (
+            patch("kural.control.windows.get_selected_text", return_value=""),
+            patch("kural.control.windows.insert_text_at_caret"),
+            patch("kural.engine.transforms.apply_smart_transform", return_value='"normal text"'),
+        ):
+            result = executor.execute("wrap that in quotes")
+
+        assert result.success is True
+        ledger.record.assert_called_once_with('"normal text"')
+
     def test_hierarchy_tier_4_direct_app_name(self):
         with patch("kural.control.executor.focus_window", return_value=None):
             self.mock_app_index.find_app.return_value = ("calc", "calculator")

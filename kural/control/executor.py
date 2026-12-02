@@ -49,11 +49,13 @@ class CommandExecutor:
         commands_yaml_path: Path | str | None = None,
         llm_fallback: LocalLLMFallback | None = None,
         ledger=None,
+        may_retain_text=None,
     ):
         self.app_index = app_index or AppIndex(auto_build=True)
         self.guardrails = guardrails or default_guardrails
         self.llm_fallback = llm_fallback or LocalLLMFallback()
         self.ledger = ledger
+        self.may_retain_text = may_retain_text or (lambda: True)
 
         if commands_yaml_path is None:
             self.commands_yaml_path = Path(get_user_app_data_path()) / "commands.yaml"
@@ -335,7 +337,7 @@ class CommandExecutor:
 
             if rewritten and rewritten != source_text:
                 insert_text_at_caret(rewritten)
-                if getattr(self, "ledger", None):
+                if getattr(self, "ledger", None) and self.may_retain_text():
                     self.ledger.record(rewritten)
                 return CommandResult(
                     success=True,
