@@ -33,6 +33,14 @@ class StreamingRecognizer:
         self.model_registry = model_registry
         self.recognizer = None
         self.stream = None
+        self._resampler = self._create_resampler()
+
+    def _create_resampler(self):
+        if self.recording_rate == SHERPA_SAMPLE_RATE:
+            return None
+        return soxr.ResampleStream(
+            self.recording_rate, SHERPA_SAMPLE_RATE, 1, dtype="float32", quality="HQ"
+        )
 
     def load_model(self) -> bool:
         try:
@@ -128,21 +136,32 @@ class StreamingRecognizer:
     def is_loaded(self) -> bool:
         return self.recognizer is not None and self.stream is not None
 
+    def _accept_samples(self, samples: np.ndarray) -> None:
+        if samples.size == 0 or not self.is_loaded():
+            return
+        self.stream.accept_waveform(SHERPA_SAMPLE_RATE, samples.astype(np.float32, copy=False))
+        while self.recognizer.is_ready(self.stream):
+            self.recognizer.decode_stream(self.stream)
+
     def process_chunk(self, audio_chunk: np.ndarray) -> None:
         if not self.is_loaded():
             return
 
         samples = audio_chunk.flatten().astype(np.float32)
+        if self._resampler is not None:
+            samples = self._resampler.resample_chunk(samples)
+        self._accept_samples(samples)
 
-        if self.recording_rate != SHERPA_SAMPLE_RATE:
-            samples = soxr.resample(samples, self.recording_rate, SHERPA_SAMPLE_RATE).astype(
-                np.float32
-            )
-
-        self.stream.accept_waveform(SHERPA_SAMPLE_RATE, samples)
-
-        while self.recognizer.is_ready(self.stream):
-            self.recognizer.decode_stream(self.stream)
+    def flush_resampler(self) -> np.ndarray | str:
+        """Flush delayed samples at a capture boundary; return empty if model is unavailable."""
+        if not self.is_loaded():
+            return ""
+        if self._resampler is None:
+            return np.empty(0, dtype=np.float32)
+        tail = self._resampler.resample_chunk(np.empty(0, dtype=np.float32), last=True)
+        self._resampler = self._create_resampler()
+        self._accept_samples(tail)
+        return tail.astype(np.float32, copy=False)
 
     def get_partial_result(self) -> str:
         if not self.is_loaded():
@@ -155,9 +174,11 @@ class StreamingRecognizer:
         return self.recognizer.is_endpoint(self.stream)
 
     def reset(self) -> None:
-        if not self.is_loaded():
-            return
-        self.recognizer.reset(self.stream)
+        if self.is_loaded():
+            self.recognizer.reset(self.stream)
+        self._resampler = self._create_resampler()
 
     def set_recording_rate(self, rate: int) -> None:
-        self.recording_rate = rate
+        if rate != self.recording_rate:
+            self.recording_rate = rate
+            self._resampler = self._create_resampler()

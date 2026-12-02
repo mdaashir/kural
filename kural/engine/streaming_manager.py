@@ -40,14 +40,15 @@ class ContinuousStreamingRecognizer:
         is_endpoint = self.recognizer.is_endpoint()
 
         with self._lock:
-            text_changed = text and text != self.last_text
-
             if is_endpoint:
+                # Flush filter-delayed samples before finalizing the utterance.
+                self.recognizer.flush_resampler()
+                text = self.recognizer.get_partial_result()
                 if text and self.result_callback:
                     self.result_callback(text, True)
                 self.recognizer.reset()
                 self.last_text = ""
-            elif text_changed:
+            elif text and text != self.last_text:
                 self.last_text = text
                 if self.result_callback:
                     self.result_callback(text, False)
@@ -64,6 +65,7 @@ class ContinuousStreamingRecognizer:
         if not self.recognizer.is_loaded():
             return ""
         with self._lock:
+            self.recognizer.flush_resampler()
             text = self.recognizer.get_partial_result()
             self.recognizer.reset()
             self.last_text = ""
