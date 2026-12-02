@@ -106,7 +106,9 @@ class KuralRuntime:
         self.incognito = False
 
         # Command execution brain with ledger
-        self.executor = CommandExecutor(ledger=self.ledger)
+        self.executor = CommandExecutor(
+            ledger=self.ledger, may_retain_text=lambda: not self.incognito
+        )
 
         # Audible feedback cues
         from kural.engine.audio_feedback import AudioFeedback

@@ -1,19 +1,21 @@
-# Memory — GitHub Pages v0.1.4 download links
+# Memory — Incognito transform ledger retention
 
-Last updated: 2026-12-02
+Last updated: 2026-12-02 11:05 IST
 
 ## Current release state
-- GitHub Release `v0.1.4` and PyPI `cmd-kural==0.1.4` are published; their assets and SHA256SUMS were verified.
-- Pages is deployed at `https://mdaashir.github.io/kural/`; GHCR hosts the headless API image.
+- GitHub Release `v0.1.4` and PyPI `cmd-kural==0.1.4` are published; release assets and SHA256SUMS were verified.
+- GitHub Pages is deployed at `https://mdaashir.github.io/kural/`; GHCR hosts the headless API image.
+- PR #114 updated site download links to v0.1.4; its Pages deployment succeeded.
 
-## This site follow-up
-- The deployed Next.js downloads source had remained on v0.1.3. This branch updates shared release base, page labels/PyPI/wheel/release URLs, and a static-export regression that checks the v0.1.4 links and exact uv tool command.
-- No release/tag/package changes. Pages deployment runs only after the site PR is merged to main.
+## Current finding
+- Reproduced a privacy gap: command text transforms wrote rewritten text to the recovery ledger without checking Incognito.
+- Current branch `fix/incognito-transform-retention` passes a live `may_retain_text` callback into `CommandExecutor`; transform insertion remains available, but Incognito suppresses ledger recording.
 
 ## Verification
-- npm ci, typecheck, lint, static export, and four site export tests passed.
-- Ruff passed; pytest passed 610 tests; diff check passed.
+- Targeted executor tests: 14 passed; full suite: 613 passed.
+- Ruff check/format and `git diff --check` passed.
+- No user transcripts or persistent user files accessed; tests use fake text and an in-memory ledger.
 
 ## Next
-- Finish review, commit/push/open a focused PR, and wait for merge.
-- Verify live Pages links after deployment.
+- Review, commit, push, and open one PR; inspect its hosted privacy/security checks.
+- Wait for user review and merge before another task.
