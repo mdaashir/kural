@@ -145,6 +145,15 @@ def _parse_entry_date(entry: dict) -> datetime.date | None:
         return None
 
 
+def _valid_audio_duration(value: object) -> float:
+    """Return finite positive audio seconds; treat malformed legacy data as unavailable."""
+    try:
+        duration = float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    return duration if math.isfinite(duration) and duration > 0 else 0.0
+
+
 def compute_stats(
     today: datetime.date | None = None,
     typing_wpm: int = DEFAULT_TYPING_WPM,
@@ -159,7 +168,7 @@ def compute_stats(
 
     words_list = [len(str(e.get("text", "")).split()) for e in dictations]
     total_words = sum(words_list)
-    total_audio_s = sum(float(e.get("audio_s", 0) or 0) for e in dictations)
+    total_audio_s = sum(_valid_audio_duration(e.get("audio_s", 0)) for e in dictations)
 
     wpm = total_words / (total_audio_s / 60) if total_audio_s > 0 else 0.0
     typed_min = total_words / typing_wpm if typing_wpm else 0.0

@@ -1,6 +1,7 @@
 """Tests for kural.engine.history — JSONL logging, BM25 ranking, and stats calculation."""
 
 import datetime
+import json
 
 from kural.engine.history import (
     HistoryEntry,
@@ -81,6 +82,89 @@ class TestBM25Search:
 
 
 class TestStatsComputation:
+    def test_compute_stats_ignores_invalid_audio_duration(self, tmp_path):
+        today = datetime.date(2026, 1, 1)
+        entries = [
+            {
+                "text": "one two",
+                "task": "transcribe",
+                "audio_s": "unknown",
+                "ts": "2026-01-01T10:00:00",
+            },
+            {
+                "text": "three four",
+                "task": "transcribe",
+                "audio_s": "nan",
+                "ts": "2026-01-01T11:00:00",
+            },
+            {"text": "five six", "task": "transcribe", "audio_s": -5, "ts": "2026-01-01T12:00:00"},
+            {"text": "seven eight", "task": "transcribe", "ts": "2026-01-01T13:00:00"},
+            {
+                "text": "open chrome",
+                "task": "command",
+                "audio_s": "broken",
+                "ts": "2026-01-01T14:00:00",
+            },
+        ]
+        (tmp_path / "history.jsonl").write_text(
+            "".join(json.dumps(entry) + "\n" for entry in entries),
+            encoding="utf-8",
+        )
+
+        stats = compute_stats(today=today, typing_wpm=40, storage_dir=tmp_path)
+
+        assert stats["dictations"] == 4
+        assert stats["commands"] == 1
+        assert stats["total_words"] == 8
+        assert stats["audio_seconds"] == 0.0
+        assert stats["wpm"] == 0
+        assert stats["minutes_saved"] == 0.2
+        assert stats["streak_days"] == 1
+
+    def test_compute_stats_keeps_valid_audio_durations_when_some_entries_are_invalid(
+        self, tmp_path
+    ):
+        entries = [
+            {"text": "one two", "task": "transcribe", "audio_s": 12, "ts": "2026-01-01T10:00:00"},
+            {
+                "text": "three four",
+                "task": "transcribe",
+                "audio_s": "unknown",
+                "ts": "2026-01-01T11:00:00",
+            },
+            {
+                "text": "five six",
+                "task": "transcribe",
+                "audio_s": "nan",
+                "ts": "2026-01-01T12:00:00",
+            },
+            {
+                "text": "seven eight",
+                "task": "transcribe",
+                "audio_s": -5,
+                "ts": "2026-01-01T13:00:00",
+            },
+            {"text": "nine ten", "task": "transcribe", "ts": "2026-01-01T14:00:00"},
+            {
+                "text": "open chrome",
+                "task": "command",
+                "audio_s": "broken",
+                "ts": "2026-01-01T15:00:00",
+            },
+        ]
+        (tmp_path / "history.jsonl").write_text(
+            "".join(json.dumps(entry) + "\n" for entry in entries), encoding="utf-8"
+        )
+
+        stats = compute_stats(today=datetime.date(2026, 1, 1), storage_dir=tmp_path)
+
+        assert stats["dictations"] == 5
+        assert stats["commands"] == 1
+        assert stats["total_words"] == 10
+        assert stats["audio_seconds"] == 12.0
+        assert stats["wpm"] == 50
+        assert stats["streak_days"] == 1
+
     def test_compute_stats_metrics(self, tmp_path):
         today = datetime.date(2026, 11, 15)
         # Add 2 dictations of 10 words each over 6 seconds total
