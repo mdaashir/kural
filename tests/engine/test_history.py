@@ -51,6 +51,48 @@ class TestHistoryStorage:
         assert "Skipping non-object history entry" in caplog.text
         assert "Skipping malformed history JSON" in caplog.text
 
+    def test_history_consumers_ignore_malformed_field_types(self, tmp_path):
+        rows = [
+            json.dumps(
+                {
+                    "text": ["not", "text"],
+                    "task": [],
+                    "audio_s": 5,
+                    "app": {"name": "broken"},
+                    "ts": [],
+                }
+            ),
+            json.dumps(
+                {
+                    "text": "valid dictation words",
+                    "task": "transcribe",
+                    "audio_s": 3,
+                    "app": "editor.exe",
+                    "ts": "2026-01-01T10:00:00",
+                }
+            ),
+        ]
+        history_path = tmp_path / "history.jsonl"
+        original = "\n".join(rows) + "\n"
+        history_path.write_text(original, encoding="utf-8")
+
+        entries = load_history(tmp_path)
+        stats = compute_stats(today=datetime.date(2026, 1, 1), storage_dir=tmp_path)
+        results = search_history("valid dictation", storage_dir=tmp_path)
+
+        assert len(entries) == 2
+        assert entries[0]["text"] == ""
+        assert entries[0]["task"] == "transcribe"
+        assert entries[0]["app"] == ""
+        assert entries[0]["ts"] == ""
+        assert stats["dictations"] == 2
+        assert stats["commands"] == 0
+        assert stats["total_words"] == 3
+        assert stats["audio_seconds"] == 8.0
+        assert stats["top_apps"] == [("editor.exe", 1)]
+        assert [entry["text"] for entry in results] == ["valid dictation words"]
+        assert history_path.read_text(encoding="utf-8") == original
+
     def test_append_and_load_history(self, tmp_path):
         assert load_history(tmp_path) == []
 

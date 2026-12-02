@@ -63,8 +63,33 @@ def append_history(entry: HistoryEntry, storage_dir: str | Path | None = None) -
         return False
 
 
+def _normalize_history_entry(entry: dict) -> dict:
+    """Return a display-safe in-memory copy of known fields without rewriting storage."""
+    normalized = entry.copy()
+    if not isinstance(normalized.get("text", ""), str):
+        normalized["text"] = ""
+    if not isinstance(normalized.get("task", "transcribe"), str):
+        normalized["task"] = "transcribe"
+    for key in ("app", "ts"):
+        if not isinstance(normalized.get(key, ""), str):
+            normalized[key] = ""
+    return normalized
+
+
+def _history_text(entry: dict) -> str:
+    """Return transcript text as a string, treating malformed fields as unavailable."""
+    value = entry.get("text", "")
+    return value if isinstance(value, str) else ""
+
+
+def _history_label(entry: dict, key: str, default: str = "") -> str:
+    """Return a string label, using its default for malformed optional fields."""
+    value = entry.get(key, default)
+    return value if isinstance(value, str) else default
+
+
 def load_history(storage_dir: str | Path | None = None) -> list[dict]:
-    """Load all valid history entries, oldest first."""
+    """Load valid history entries, oldest first, normalizing malformed display fields."""
     path = _get_history_path(storage_dir)
     if not path.exists():
         return []
@@ -87,13 +112,15 @@ def load_history(storage_dir: str | Path | None = None) -> list[dict]:
                     type(entry).__name__,
                 )
                 continue
-            entries.append(entry)
+            entries.append(_normalize_history_entry(entry))
     return entries
 
 
 def tokenize_query(text: str) -> list[str]:
     """Tokenize query string into search terms."""
-    return re.findall(r"\w+", (text or "").lower())
+    if not isinstance(text, str):
+        return []
+    return re.findall(r"\w+", text.lower())
 
 
 def search_history(
@@ -109,9 +136,10 @@ def search_history(
         return []
 
     pool = [
-        e
-        for e in entries
-        if (not app or e.get("app") == app) and (not task or e.get("task", "transcribe") == task)
+        entry
+        for entry in entries
+        if (not app or _history_label(entry, "app") == app)
+        and (not task or _history_label(entry, "task", "transcribe") == task)
     ]
 
     terms = tokenize_query(query)
@@ -148,10 +176,10 @@ def search_history(
 
 
 def _parse_entry_date(entry: dict) -> datetime.date | None:
+    ts = _history_label(entry, "ts")
     try:
-        ts = entry.get("ts", "")
         return datetime.datetime.fromisoformat(ts).date()
-    except Exception:
+    except ValueError:
         return None
 
 
@@ -173,10 +201,12 @@ def compute_stats(
     today = today or datetime.date.today()
     entries = load_history(storage_dir)
 
-    dictations = [e for e in entries if e.get("task", "transcribe") == "transcribe"]
-    commands_count = sum(1 for e in entries if e.get("task") == "command")
+    dictations = [
+        entry for entry in entries if _history_label(entry, "task", "transcribe") == "transcribe"
+    ]
+    commands_count = sum(1 for entry in entries if _history_label(entry, "task") == "command")
 
-    words_list = [len(str(e.get("text", "")).split()) for e in dictations]
+    words_list = [len(_history_text(entry).split()) for entry in dictations]
     total_words = sum(words_list)
     total_audio_s = sum(_valid_audio_duration(e.get("audio_s", 0)) for e in dictations)
 
@@ -193,7 +223,9 @@ def compute_stats(
         streak += 1
         cur_d -= datetime.timedelta(days=1)
 
-    top_apps = Counter(e.get("app") for e in entries if e.get("app")).most_common(5)
+    top_apps = Counter(
+        app for entry in entries if (app := _history_label(entry, "app"))
+    ).most_common(5)
 
     return {
         "dictations": len(dictations),
