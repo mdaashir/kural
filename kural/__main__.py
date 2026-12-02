@@ -73,14 +73,14 @@ def main(argv: list[str] | None = None) -> None:
         "--format",
         choices=["text", "srt", "json"],
         default="text",
-        help="Output format for file transcription (default: text).",
+        help="File transcription format; requires --transcribe (default: text).",
     )
     parser.add_argument(
         "--output",
         "-o",
         type=str,
         metavar="OUTPUT_FILE",
-        help="Destination path to write transcript instead of printing to stdout.",
+        help="Transcript destination path; requires --transcribe (default: stdout).",
     )
     parser.add_argument(
         "--settings",
@@ -179,6 +179,8 @@ def main(argv: list[str] | None = None) -> None:
             args.selftest,
             args.bundle_logs is not None,
             args.transcribe,
+            args.format != "text",
+            args.output,
             args.settings,
             args.dict_list,
             args.dict_add,
@@ -205,6 +207,9 @@ def main(argv: list[str] | None = None) -> None:
         else:
             subprocess.Popen(build_relaunch_command(windowless=False) + cli_args)
         return
+
+    if args.format != "text" or args.output:
+        parser.error("--format and --output require --transcribe AUDIO_FILE")
 
     if args.packaging_smoke:
         from importlib import import_module

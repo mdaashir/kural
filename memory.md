@@ -1,4 +1,4 @@
-# Memory — History loader malformed-row robustness
+# Memory — Transcription CLI option routing
 
 Last updated: 2026-12-02
 
@@ -7,18 +7,18 @@ Last updated: 2026-12-02
 - GitHub Pages is deployed at `https://mdaashir.github.io/kural/`; GHCR hosts the headless API image.
 
 ## Current finding
-- Reproduced valid JSONL scalar/list records causing `compute_stats()` to raise `AttributeError` and search/UI to return invalid row types.
-- Branch `fix/history-skip-non-object-records` filters the shared history loader to dict records and warns/skips malformed JSON without modifying stored files.
+- Reproduced standalone `--format` or `--output` options falling through to desktop startup unless `--transcribe` was present.
+- Branch `fix/transcribe-cli-option-routing` adds those options to frozen windowed-to-console routing and returns an argparse usage error when either is used without `--transcribe AUDIO_FILE`.
 
 ## Verification
-- Focused history tests: 8 passed.
-- Full Ruff, pytest, site tests, and packaging checks: pending final run.
+- Ruff lint/format passed; Python suite: 634 passed.
+- Regression tests cover forwarded transcription arguments and orphaned format/output arguments.
+- No model inference, user audio, release tag, or publication was used.
 
 ## Next
-- Run final checks, review diff, commit/push, open PR, and inspect hosted CI.
+- Commit/push and open one PR; inspect hosted CI.
 - Wait for review and merge before another task.
 
 ## Safeguards
-- Preserve user history; malformed lines are skipped, not deleted or rewritten.
-- Never move or republish existing release tags.
-- Follow `AGENTS.md` branch, verification, and PR workflow.
+- Leave existing release tags unchanged.
+- Follow `AGENTS.md` branch, test, diff-review, and PR workflow.

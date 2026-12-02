@@ -103,6 +103,52 @@ class TestKuralRuntimeStateTransitions:
             main(["--windowed-launch"])
         runtime.run.assert_called_once()
 
+    def test_windowed_transcription_options_relaunch_to_console(self, tmp_path):
+        import sys
+
+        from kural.__main__ import main
+
+        windowed = tmp_path / "kural.exe"
+        console = tmp_path / "kural-console.exe"
+        windowed.touch()
+        console.touch()
+        with (
+            patch.object(sys, "frozen", True, create=True),
+            patch.object(sys, "executable", str(windowed)),
+            patch("kural.__main__.subprocess.Popen") as popen,
+        ):
+            main(
+                [
+                    "--transcribe",
+                    "meeting.wav",
+                    "--format",
+                    "json",
+                    "--output",
+                    "meeting.json",
+                    "--windowed-launch",
+                ]
+            )
+        popen.assert_called_once_with(
+            [
+                str(console),
+                "--transcribe",
+                "meeting.wav",
+                "--format",
+                "json",
+                "--output",
+                "meeting.json",
+            ]
+        )
+
+    def test_orphaned_transcription_options_return_usage_error(self, capsys):
+        from kural.__main__ import main
+
+        for option in (("--format", "json"), ("--output", "transcript.json")):
+            with pytest.raises(SystemExit) as error:
+                main(list(option))
+            assert error.value.code == 2
+            assert "require --transcribe" in capsys.readouterr().err
+
     def test_windowed_doctor_relaunches_in_console_executable(self, tmp_path):
         import sys
 

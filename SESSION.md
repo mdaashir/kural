@@ -1,33 +1,32 @@
 # SESSION.md
 
 ## Current milestone
-**Skip non-object rows in local JSONL history safely**
+**Route standalone transcription options correctly from the windowed launcher**
 
 ## Current branch
-`fix/history-skip-non-object-records`
+`fix/transcribe-cli-option-routing`
 
 ## PR
-To be opened after final checks.
+To be opened after commit and verification.
 
 ## Finding and change
-- Reproduced `compute_stats()` crashing on valid JSON `null`; `search_history()` also returned scalar/list values as history entries.
-- `load_history()` now skips malformed JSON and decoded non-dictionary values with warnings, preserving valid dict records and leaving the source file untouched.
-- Stats, search, and the history UI share this loader, so malformed rows no longer reach consumers that expect record mappings.
+- Reproduced that `--format`/`--output` without `--transcribe` could bypass the windowed-to-console handoff and fall through into desktop startup.
+- File transcription arguments now trigger the frozen windowed executable to forward the complete CLI invocation to `kural-console.exe`.
+- Standalone non-default `--format` or `--output` now returns an argparse usage error explaining that `--transcribe AUDIO_FILE` is required. The default `--format text` remains unchanged.
+- Updated CLI help, README usage, and CHANGELOG.
 
 ## Verification
-- Focused history tests: 8 passed.
-- Ruff lint and format: passed (146 files).
-- Full suite: 631 passed; site export tests: 4 passed.
+- Ruff lint/format passed (146 files).
+- `pytest -q`: 634 passed.
 - `git diff --check`: passed.
 
 ## Limits
-- Tests use temporary JSONL data; no user history is accessed or rewritten.
-- No UI redesign or destructive history cleanup is included.
+- Dispatcher behavior is tested with mocked executable paths/process creation; no real audio file or model was run.
+- No release tags or published packages were changed.
 
 ## Next
-- Run full checks, review the diff, commit/push, open one PR, and inspect hosted checks.
+- Commit, push, open one PR, and inspect hosted checks.
 - Wait for review/merge before another task.
 
 ## Safeguards
-- Do not move or publish existing release tags as part of this fix.
-- Follow `AGENTS.md` branch, verification, commit, and PR workflow.
+- Follow `AGENTS.md` branch, verification, diff-review and PR workflow.
