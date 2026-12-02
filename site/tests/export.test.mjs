@@ -36,11 +36,13 @@ test("local links stay within the base path and target exported pages or assets"
 });
 
 test("download and safety statements reflect the product", () => {
-  assert.match(html[1], /releases\/download\/v0\.1\.3\/kural-windows-x64-setup\.exe/);
-  assert.match(html[1], /releases\/download\/v0\.1\.3\/kural-windows-x64\.zip/);
-  assert.match(html[1], /pypi\.org\/project\/cmd-kural\/0\.1\.3/);
+  assert.match(html[1], /Kural v0\.1\.4/);
+  assert.match(html[1], /releases\/download\/v0\.1\.4\/kural-windows-x64-setup\.exe/);
+  assert.match(html[1], /releases\/download\/v0\.1\.4\/kural-windows-x64\.zip/);
+  assert.match(html[1], /pypi\.org\/project\/cmd-kural\/0\.1\.4/);
   assert.match(html[1], /SHA256SUMS/);
-  assert.match(html[1], /releases\/download\/v0\.1\.3\/cmd_kural-0\.1\.3-py3-none-any\.whl/);
+  assert.match(html[1], /releases\/download\/v0\.1\.4\/cmd_kural-0\.1\.4-py3-none-any\.whl/);
+  assert.match(html[1], /uv tool install --python 3\.12 &quot;cmd-kural\[runtime,tray\]==0\.1\.4&quot;/);
   assert.match(html[0], /Preset text only\. No microphone access or live transcription/);
   assert.match(html[0], /Models download on first use/);
   assert.match(html[6], /Incognito disables history, learning, retained audio and Paste Last memory/);
