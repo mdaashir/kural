@@ -312,6 +312,24 @@ Kural recognizes commands in English, formal Tamil, and colloquial Tanglish:
 | **Web Search** | *"search for python"* | *"பைதான் பற்றி தேடு"* | *"python தேடு"* |
 | **YouTube Search** | *"search lofi on youtube"* | *"ரஜினி பாடல் யூடியூபில் தேடு"* | *"lofi youtube-ல தேடு"* |
 
+#### Custom commands (`commands.yaml`)
+
+Edit `%USERPROFILE%\\.kural\\commands.yaml` to define custom voice actions:
+
+```yaml
+commands:
+  - trigger: "undo my last edit"
+    hotkey: "ctrl+z"
+  - trigger: "insert my signoff"
+    type: "Regards, Mohamed"
+  - trigger: "open my notes app"
+    run: "notepad.exe"
+```
+
+- `hotkey` sends a Windows keyboard combination; `type` inserts configured text at the caret. Both report failure when input is unsupported or UIPI blocks input to an elevated app.
+- `run` is subject to Kural's safety guardrails. Do not configure destructive or financial actions.
+- Custom `hotkey` and `type` actions require the Windows `runtime` extra (which declares `keyboard` directly) and are unavailable on non-Windows systems.
+
 ### Smart Text Features
 
 - **Disfluency cleaning:** removes *um*, *uh*, false-start duplicates before delivery.

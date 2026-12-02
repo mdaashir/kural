@@ -1,10 +1,19 @@
 """Offline release gate regression tests."""
 
 import importlib.util
+import tomllib
 from pathlib import Path
 
 import pytest
 from ruamel.yaml import YAML
+
+
+def test_keyboard_package_is_a_direct_windows_runtime_dependency():
+    project = tomllib.loads(
+        (Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+    )
+    assert "keyboard>=0.13.5" in project["project"]["optional-dependencies"]["runtime"]
+
 
 SPEC = importlib.util.spec_from_file_location(
     "release_check", Path(__file__).parents[1] / "packaging" / "release_check.py"

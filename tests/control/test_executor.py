@@ -160,6 +160,85 @@ class TestCommandExecutor:
         assert result.success is True
         ledger.record.assert_called_once_with('"normal text"')
 
+    def test_yaml_hotkey_sends_chord_and_reports_success(self):
+        with (
+            patch(
+                "kural.control.executor.windows.check_foreground_elevation",
+                return_value=(False, ""),
+            ),
+            patch("kural.control.executor.CommandExecutor._get_keyboard_backend") as backend,
+        ):
+            backend.return_value.parse_hotkey.return_value = object()
+            result = self.executor._execute_yaml_command(
+                {"trigger": "undo", "hotkey": "ctrl+z"}, "undo"
+            )
+
+        assert result.success is True
+        assert result.action_type == "yaml_hotkey"
+        backend.return_value.send.assert_called_once_with("ctrl+z", do_press=True, do_release=True)
+
+    def test_yaml_hotkey_failure_is_not_reported_as_success(self):
+        with patch(
+            "kural.control.executor.CommandExecutor._get_keyboard_backend",
+            side_effect=ValueError("unknown key"),
+        ):
+            result = self.executor._execute_yaml_command(
+                {"trigger": "bad shortcut", "hotkey": "not-a-key"}, "bad shortcut"
+            )
+
+        assert result.success is False
+        assert result.action_type == "yaml_hotkey"
+        assert "unknown key" in result.feedback
+
+    def test_yaml_hotkey_is_blocked_for_elevated_target(self):
+        with (
+            patch(
+                "kural.control.executor.windows.check_foreground_elevation",
+                return_value=(True, "elevated"),
+            ),
+            patch("kural.control.executor.CommandExecutor._get_keyboard_backend") as backend,
+        ):
+            result = self.executor._execute_yaml_command(
+                {"trigger": "copy", "hotkey": "ctrl+c"}, "copy"
+            )
+
+        assert result.success is False
+        assert result.feedback == "elevated"
+        backend.return_value.send.assert_not_called()
+
+    def test_yaml_type_inserts_predefined_text(self):
+        with (
+            patch(
+                "kural.control.executor.windows.check_foreground_elevation",
+                return_value=(False, ""),
+            ),
+            patch(
+                "kural.control.executor.windows.type_text_at_caret", return_value=True
+            ) as type_text,
+        ):
+            result = self.executor._execute_yaml_command(
+                {"trigger": "signature", "type": "Regards, Kural"}, "signature"
+            )
+
+        assert result.success is True
+        assert result.action_type == "yaml_type"
+        type_text.assert_called_once_with("Regards, Kural")
+
+    def test_yaml_type_reports_insertion_failure(self):
+        with (
+            patch(
+                "kural.control.executor.windows.check_foreground_elevation",
+                return_value=(False, ""),
+            ),
+            patch("kural.control.executor.windows.type_text_at_caret", return_value=False),
+        ):
+            result = self.executor._execute_yaml_command(
+                {"trigger": "signature", "type": "Regards, Kural"}, "signature"
+            )
+
+        assert result.success is False
+        assert result.action_type == "yaml_type"
+
     def test_hierarchy_tier_4_direct_app_name(self):
         with patch("kural.control.executor.focus_window", return_value=None):
             self.mock_app_index.find_app.return_value = ("calc", "calculator")

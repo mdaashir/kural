@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Execute configured `hotkey` chords and `type` text actions instead of returning success without sending input. Report parse, injection, platform and elevated-window failures honestly.
+
 ### Changed
 - Ship separate Windows launchers: windowed desktop app (`kural.exe`) and visible console CLI (`kural-console.exe`); Start Menu and optional desktop shortcuts launch the GUI.
 - Recover from initial model-load failures by keeping tray/Settings available, disabling recording until recovery, and offering explicit session-only CPU/int8 retry or CUDA/Doctor guidance without modifying saved device settings.

@@ -28,6 +28,7 @@ runtime = [
     "sounddevice>=0.4.6",
     "soxr>=0.3.7",
     "global-hotkeys>=0.1.0",
+    "keyboard>=0.13.5",
     "pyperclip>=1.8.2",
 ]
 tray = [
