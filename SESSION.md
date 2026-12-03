@@ -1,32 +1,30 @@
 # SESSION.md
 
 ## Current milestone
-**Normalize Windows line endings in direct Unicode typing**
+**Repair post-merge CI test isolation after PR #122**
 
 ## Current branch
-`fix/normalize-typed-newlines`
+`docs/fix-windowed-help-test-isolation`
 
 ## PR
 To be opened after final checks.
 
 ## Finding and change
-- Reproduced that direct typing normalized CRLF only: a lone CR was sent as Unicode scan code 13 instead of Enter.
-- Normalize CRLF, CR and LF to one LF before SendInput; all other Unicode typing remains unchanged.
+- PR #122 is merged; post-merge CI run `47129713106` failed only in `test_windowed_help_is_forwarded_before_argparse_exits`.
+- Root cause: the test mocked `subprocess.Popen` for console handoff but also allowed runtime construction to invoke the unrelated app-index PowerShell subprocess.
+- Updated the test to mock `KuralRuntime` while retaining the frozen-windowed dispatch behavior. Production launcher code is unchanged.
 
 ## Verification
-- Targeted newline regression: passed for LF, CRLF, lone CR and repeated CRLF.
-- `ruff check .` and `ruff format --check .`: passed (145 files).
-- `pytest -q`: 636 passed; site export tests: 4 passed.
-- PyInstaller built both launchers; console packaging smoke and portable bundle smoke passed. GUI was built but not launched.
-- `git diff --check`: passed.
+- Failing test reproduced from CI logs; isolated regression passes after test-only fix.
+- Ruff and full pytest passed; site export tests passed.
+- `git diff --check` passed.
 
 ## Limits
-- Input events are mocked; no text was typed into a real user application.
-- No release tags, packages or deployments were changed.
+- This change only isolates the test; no runtime behavior changed.
+- No release tags, packages, settings or user data were changed.
 
 ## Next
-- Complete full checks and diff review, commit/push, open one PR and inspect hosted checks.
-- Wait for review/merge before another task.
+- Commit, push and open the focused PR; inspect hosted checks and wait for review/merge.
 
 ## Safeguards
-- Preserve user work and follow `AGENTS.md` branch, verification, commit and PR workflow.
+- Preserve user work and follow `AGENTS.md` branch, verification, diff-review and PR workflow.

@@ -209,6 +209,7 @@ class TestKuralRuntimeStateTransitions:
             patch.object(sys, "frozen", True, create=True),
             patch.object(sys, "executable", str(windowed)),
             patch("kural.__main__.subprocess.Popen") as popen,
+            patch("kural.runtime.KuralRuntime"),
         ):
             main(["--help", "--windowed-launch"])
         popen.assert_called_once_with([str(console), "--help"])
