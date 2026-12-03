@@ -1,19 +1,18 @@
-# Memory — Final v0.1.4 documentation refresh
+# Memory — Post-PR #124 repository handoff
 
-Last updated: 2026-12-03 23:57 IST
+Last updated: 2026-12-04
 
 ## Current state
-- PR #123's post-merge CI failure was isolated to a windowed-help test that also invoked the app-index PowerShell subprocess; test-only correction rerun **47167431898** passed.
-- Current `main` is `4fb6216`; full suite: **636 passed**.
-- GitHub Release `v0.1.4`, PyPI `cmd-kural==0.1.4`, and GitHub Pages are live. GHCR hosts the headless API image; Docker Hub remains optional/unconfigured.
-- Docs branch `docs/sync-current-release-docs` consolidates duplicate Unreleased changelog bullets, removes a stale Pages-download claim, and refreshes session/memory handoffs. README links were already current at v0.1.4 with a 636-test badge.
+- PR #124 merged into `main` at `bb10380`; docs refresh is on main and its local branch is removed.
+- Current Python suite: 636 passed.
+- GitHub Release/PyPI `cmd-kural==0.1.4`, GitHub Pages and the GHCR headless API image are live. Docker Hub remains optional and unconfigured.
+- Last bounded code audit found no new high-confidence deterministic bug outside recently fixed areas.
 
-## Verification
-- Ruff check and format passed; pytest: 636 passed; `git diff --check` passed.
+## Current task
+- Correct stale `SESSION.md` and `memory.md` handoffs on `docs/update-session-after-pr-124`; no code or release changes.
 
 ## Next
-- Commit, push and open the documentation PR; inspect hosted checks and wait for review/merge.
+- Verify docs and checks, open a focused PR, and wait for merge. Then audit main for a concrete, reproducible issue.
 
-## Safeguards
-- `AGENTS.md` and `THIRD_PARTY_NOTICES.md` are unchanged. No app code, tags, releases, packages or deployments changed.
-- Follow `AGENTS.md` branch/PR workflow and wait for merge before the next task.
+## Safety
+- No tags, packages, user data or deployments changed. `AGENTS.md` and `THIRD_PARTY_NOTICES.md` remain untouched.
