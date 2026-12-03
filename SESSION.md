@@ -1,33 +1,32 @@
 # SESSION.md
 
 ## Current milestone
-**Harden history consumers against malformed fields in valid JSONL records**
+**Normalize Windows line endings in direct Unicode typing**
 
 ## Current branch
-`fix/history-normalize-malformed-fields`
+`fix/normalize-typed-newlines`
 
 ## PR
-To be opened after final review and checks.
+To be opened after final checks.
 
 ## Finding and change
-- Reproduced history statistics crashing on an unhashable `app` value and search crashing on non-string `text` within otherwise valid JSON objects.
-- History consumers now treat malformed text/task/app/date fields as unavailable in the in-memory loaded copy; the JSONL file and record count are preserved.
-- Existing protections still skip malformed JSON and non-object rows; invalid durations remain excluded from timing aggregates.
+- Reproduced that direct typing normalized CRLF only: a lone CR was sent as Unicode scan code 13 instead of Enter.
+- Normalize CRLF, CR and LF to one LF before SendInput; all other Unicode typing remains unchanged.
 
 ## Verification
-- Focused history tests: 9 passed.
-- Ruff check and format: pending final run.
-- Full suite: 635 passed.
-- Site export tests: 4 passed before the final change.
+- Targeted newline regression: passed for LF, CRLF, lone CR and repeated CRLF.
+- `ruff check .` and `ruff format --check .`: passed (145 files).
+- `pytest -q`: 636 passed; site export tests: 4 passed.
+- PyInstaller built both launchers; console packaging smoke and portable bundle smoke passed. GUI was built but not launched.
+- `git diff --check`: passed.
 
 ## Limits
-- Tests use temporary JSONL fixtures; no user history is read or rewritten.
-- No release tags, PyPI packages, or external deployments were changed.
+- Input events are mocked; no text was typed into a real user application.
+- No release tags, packages or deployments were changed.
 
 ## Next
-- Run final checks, review the diff, commit/push, open one PR, and inspect hosted checks.
-- Wait for review and merge before another task.
+- Complete full checks and diff review, commit/push, open one PR and inspect hosted checks.
+- Wait for review/merge before another task.
 
 ## Safeguards
-- Preserve stored history; normalize fields only in returned in-memory records.
-- Follow `AGENTS.md` branch, verification, diff-review and PR workflow.
+- Preserve user work and follow `AGENTS.md` branch, verification, commit and PR workflow.
