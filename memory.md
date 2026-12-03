@@ -1,24 +1,19 @@
-# Memory — Windows direct-typing newline normalization
+# Memory — Final v0.1.4 documentation refresh
 
-Last updated: 2026-12-03
+Last updated: 2026-12-03 23:57 IST
 
-## Current release state
-- GitHub Release `v0.1.4` and PyPI `cmd-kural==0.1.4` are published.
-- GitHub Pages is deployed at `https://mdaashir.github.io/kural/`; GHCR hosts the headless API image.
-
-## Current finding
-- Direct Unicode typing treated CRLF as one Enter but emitted lone CR as Unicode scan code 13.
-- Branch `fix/normalize-typed-newlines` normalizes CRLF, CR and LF to one Enter each, leaving other Unicode and paste behavior unchanged.
+## Current state
+- PR #123's post-merge CI failure was isolated to a windowed-help test that also invoked the app-index PowerShell subprocess; test-only correction rerun **47167431898** passed.
+- Current `main` is `4fb6216`; full suite: **636 passed**.
+- GitHub Release `v0.1.4`, PyPI `cmd-kural==0.1.4`, and GitHub Pages are live. GHCR hosts the headless API image; Docker Hub remains optional/unconfigured.
+- Docs branch `docs/sync-current-release-docs` consolidates duplicate Unreleased changelog bullets, removes a stale Pages-download claim, and refreshes session/memory handoffs. README links were already current at v0.1.4 with a 636-test badge.
 
 ## Verification
-- Regression covers LF, CRLF, lone CR and repeated CRLF using mocked SendInput.
-- Ruff passed; full Python suite: 636 passed; site export tests: 4 passed.
-- PyInstaller build and portable package smoke passed; the GUI executable was not launched.
+- Ruff check and format passed; pytest: 636 passed; `git diff --check` passed.
 
 ## Next
-- Finish checks and diff review, commit/push, open the focused PR, inspect hosted CI and wait for review.
-- Do not start another task before the PR is reviewed and merged.
+- Commit, push and open the documentation PR; inspect hosted checks and wait for review/merge.
 
 ## Safeguards
-- No real app text was typed; no release tags, packages or deployments were changed.
-- Follow `AGENTS.md` branch, verification, diff-review, commit and PR workflow.
+- `AGENTS.md` and `THIRD_PARTY_NOTICES.md` are unchanged. No app code, tags, releases, packages or deployments changed.
+- Follow `AGENTS.md` branch/PR workflow and wait for merge before the next task.

@@ -10,34 +10,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- Normalize CRLF, CR and LF in direct keyboard typing so Windows line breaks produce one Enter action each, while preserving surrounding Unicode text.
+- Normalize CRLF, CR and LF in direct keyboard typing so Windows line breaks produce one Enter action each while preserving surrounding Unicode text.
 - Route `--format` and `--output` from the windowed executable to the console CLI, and reject either option when `--transcribe` is omitted.
-- Skip malformed JSON and valid non-object rows in local history logs so stats, search, and the history browser continue working without rewriting user history.
-- Keep `kural --stats` usable when legacy history entries have malformed, non-finite, or non-positive `audio_s`; unavailable durations no longer crash or corrupt aggregates.
-- Resample Sherpa live partial audio with a stateful SoXR stream so callback boundaries preserve timing/sample count; flush and reset filter state at recognition endpoints and recording boundaries.
-- Execute configured `hotkey` chords and `type` text actions instead of returning success without sending input. Report parse, injection, platform and elevated-window failures honestly.
+- Skip malformed JSON and valid non-object rows in local history logs. Normalize malformed text/task/app/date fields in returned records without rewriting stored history.
+- Keep `kural --stats` usable when legacy history entries have malformed, non-finite, or non-positive `audio_s` values.
+- Resample Sherpa live partial audio with a stateful SoXR stream, preserving timing across callback boundaries and flushing/resetting at recording boundaries.
+- Execute configured `hotkey` and `type` actions and report parse, injection, platform and UIPI failures honestly.
 
 ### Changed
-- Ship separate Windows launchers: windowed desktop app (`kural.exe`) and visible console CLI (`kural-console.exe`); Start Menu and optional desktop shortcuts launch the GUI.
-- Recover from initial model-load failures by keeping tray/Settings available, disabling recording until recovery, and offering explicit session-only CPU/int8 retry or CUDA/Doctor guidance without modifying saved device settings.
-- Add a native Kural Windows icon derived from the site mark; embed it in the GUI executable and setup installer/uninstaller.
-- Publish `cmd-kural==0.1.4` to PyPI with the merged Windows launcher, startup recovery, and branding updates. The index-install smoke verifies that distribution metadata, `kural.__version__`, and `kural --version` all report 0.1.4.
+- The Windows installer launches the windowed app (`kural.exe`); `kural-console.exe` remains available for terminal commands. Start Menu and optional desktop shortcuts target the GUI.
+- Initial model-load failures keep the tray/settings available, disable capture until recovery, and offer explicit session-only CPU/int8 retry or Doctor guidance. Kural does not silently install CUDA or alter the saved device.
+- Add a native Windows icon derived from the site mark to the GUI executable and installer.
+- Publish `cmd-kural==0.1.4`; the Python import and executable command remain `kural`. The v0.1.0 GitHub Release continues to provide the Windows installer and portable bundle.
+- Link the GHCR headless API image to this repository with OCI source metadata; Docker Hub publishing is optional and credential-gated.
 
 ### Added
-- A Next.js static-export marketing and documentation site deployed to GitHub Pages at `https://mdaashir.github.io/kural/`, with product overview, user/developer docs, sitemap, and responsive navigation. Its download links still target v0.1.3 and require a follow-up update to v0.1.4.
-- Containerization for headless Whisper API: multi-stage Linux `Dockerfile` (non-root `kural` user, healthcheck, `ffmpeg`), `docker-compose.yml` (loopback-bound to `127.0.0.1:7777` for privacy), and GitHub Actions automated build/push workflow (`.github/workflows/docker.yml`) publishing to GitHub Container Registry (`ghcr.io/mdaashir/kural`).
-- Optional `server` dependency extra in `pyproject.toml` containing `faster-whisper`, `soxr`, and `soundfile` for lightweight headless deployments without Windows desktop GUI/hotkey libraries.
+- A Next.js static-export marketing and documentation site deployed at `https://mdaashir.github.io/kural/`, with product overview, user/developer docs and release downloads.
+- A manual OIDC-only PyPI publishing workflow gated by `PUBLISH_PYPI=true` and the protected `pypi` environment.
+- An optional `server` dependency extra for headless deployments without Windows GUI/hotkey dependencies.
 
-### Changed
-- The Python distribution is `cmd-kural` while its import package and console command remain `kural`. Initial GitHub Release v0.1.3 and PyPI cmd-kural 0.1.3 were published before v0.1.4; failed tags v0.1.1 and v0.1.2 remain immutable.
-- Add a manually triggered, OIDC-only PyPI publisher gated by the `PUBLISH_PYPI=true` repository variable and protected `pypi` environment.
+## [0.1.4] - 2026-12-02
 
 ### Fixed
-- Install pinned uv and Python before PyPI metadata validation; normalize package artifact names in release checks.
+- Resolve installed distribution metadata as `cmd-kural`, so `kural.__version__` and `kural --version` report 0.1.4 instead of stale source/default values.
 
 ### Notes
-- Published `cmd-kural==0.1.3` installs with `uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.3"`, and `kural --version` reports 0.1.3. Existing release tags are immutable.
-- Install the published Python CLI with `uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.4"`; the import and executable command remain `kural`.
+- Verified `uv tool install --python 3.12 "cmd-kural[runtime,tray]==0.1.4"`; CLI, module, and distribution metadata report the same version.
+- GitHub Release `v0.1.4` includes the installer, portable bundle, wheel, source archive and `SHA256SUMS`; published asset checksums were verified.
 
 ## [0.1.0] - 2026-11-20
 
