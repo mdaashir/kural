@@ -349,7 +349,7 @@ commands:
 
 ### Offline Audio File Transcription (`--transcribe`)
 
-`--format` and `--output` are options for `--transcribe` and are rejected when used alone; `--format` defaults to `text` and output defaults to stdout.
+`--format` and `--output` are options for `--transcribe` and are rejected when used alone; `--format` defaults to `text` and output defaults to stdout. When saving a transcript, choose a new destination path: Kural refuses to overwrite any existing file, including the source audio.
 
 Inspired by [`anomalyco/hex`](https://github.com/anomalyco/hex), Kural can transcribe recorded audio files directly from the command line on your local GPU without running the background live dictation daemon:
 

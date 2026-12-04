@@ -300,6 +300,24 @@ class TestTranscribeFileExecution:
 
         assert wav_path.read_bytes() == original
 
+    def test_transcribe_rejects_existing_output_without_overwriting(self, tmp_path):
+        wav_path = tmp_path / "meeting.wav"
+        with wave.open(str(wav_path), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(16000)
+            wf.writeframes(np.asarray([0, 1000, -1000], dtype="<i2").tobytes())
+        output_path = tmp_path / "notes.txt"
+        original_output = "important existing notes"
+        output_path.write_text(original_output, encoding="utf-8")
+        mock_engine = MagicMock(model=None)
+
+        with pytest.raises(FileExistsError, match="Transcript output file already exists"):
+            transcribe_file(wav_path, output_path=output_path, engine=mock_engine)
+
+        assert output_path.read_text(encoding="utf-8") == original_output
+        mock_engine.transcribe_audio.assert_not_called()
+
     def test_transcribe_rejects_hard_link_output_without_overwriting(self, tmp_path):
         wav_path = tmp_path / "meeting.wav"
         with wave.open(str(wav_path), "wb") as wf:

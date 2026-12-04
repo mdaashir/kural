@@ -230,8 +230,10 @@ def transcribe_file(
 
     if output_path is not None:
         destination = Path(output_path)
-        if destination.exists() and path.samefile(destination):
-            raise ValueError("Transcript output path must not overwrite the input audio file")
+        if destination.exists():
+            if path.samefile(destination):
+                raise ValueError("Transcript output path must not overwrite the input audio file")
+            raise FileExistsError(f"Transcript output file already exists: {output_path}")
 
     # Load and resample audio waveform
     audio_data = load_audio_file(path)
