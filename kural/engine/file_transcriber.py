@@ -228,6 +228,11 @@ def transcribe_file(
     if not path.is_file():
         raise FileNotFoundError(f"Audio file does not exist: {file_path}")
 
+    if output_path is not None:
+        destination = Path(output_path)
+        if destination.exists() and path.samefile(destination):
+            raise ValueError("Transcript output path must not overwrite the input audio file")
+
     # Load and resample audio waveform
     audio_data = load_audio_file(path)
 

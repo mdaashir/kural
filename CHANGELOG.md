@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Reject transcript output paths that resolve to the input audio file, preventing offline transcription from overwriting and destroying the source audio.
 - Reject empty or whitespace-only `--transcribe` paths during argument parsing instead of falling through to desktop startup.
 - Reject duplicate canonical keys in multi-key push-to-talk chords; impossible specs such as `ctrl+ctrl` no longer activate from one physical key press.
 - Normalize CRLF, CR and LF in direct keyboard typing so Windows line breaks produce one Enter action each while preserving surrounding Unicode text.
