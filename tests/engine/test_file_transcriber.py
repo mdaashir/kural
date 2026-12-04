@@ -264,6 +264,59 @@ class TestTranscribeFileExecution:
         assert out_file.exists()
         assert out_file.read_text(encoding="utf-8") == "Offline meeting transcription"
 
+    def test_transcribe_rejects_output_that_is_input_path_without_overwriting(self, tmp_path):
+        wav_path = tmp_path / "meeting.wav"
+        with wave.open(str(wav_path), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(16000)
+            wf.writeframes(np.asarray([0, 1000, -1000], dtype="<i2").tobytes())
+        original = wav_path.read_bytes()
+        mock_engine = MagicMock(model=None)
+
+        with pytest.raises(ValueError, match="must not overwrite the input audio"):
+            transcribe_file(
+                wav_path,
+                output_path=wav_path,
+                engine=mock_engine,
+            )
+
+        assert wav_path.read_bytes() == original
+        mock_engine.transcribe_audio.assert_not_called()
+
+    def test_transcribe_rejects_equivalent_output_path_without_overwriting(self, tmp_path):
+        wav_path = tmp_path / "meeting.wav"
+        with wave.open(str(wav_path), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(16000)
+            wf.writeframes(np.asarray([0, 1000, -1000], dtype="<i2").tobytes())
+        (tmp_path / "nested").mkdir()
+        alias_path = tmp_path / "nested" / ".." / "meeting.wav"
+        original = wav_path.read_bytes()
+
+        with pytest.raises(ValueError, match="must not overwrite the input audio"):
+            transcribe_file(wav_path, output_path=alias_path, engine=MagicMock(model=None))
+
+        assert wav_path.read_bytes() == original
+
+    def test_transcribe_rejects_hard_link_output_without_overwriting(self, tmp_path):
+        wav_path = tmp_path / "meeting.wav"
+        with wave.open(str(wav_path), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(16000)
+            wf.writeframes(np.asarray([0, 1000, -1000], dtype="<i2").tobytes())
+        hard_link = tmp_path / "meeting-copy.wav"
+        hard_link.hardlink_to(wav_path)
+        original = wav_path.read_bytes()
+
+        with pytest.raises(ValueError, match="must not overwrite the input audio"):
+            transcribe_file(wav_path, output_path=hard_link, engine=MagicMock(model=None))
+
+        assert wav_path.read_bytes() == original
+        assert hard_link.read_bytes() == original
+
     def test_transcribe_file_wires_model_registry(self, tmp_path):
         from unittest.mock import patch
 
