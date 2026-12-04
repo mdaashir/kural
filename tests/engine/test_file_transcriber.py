@@ -131,6 +131,47 @@ class TestAudioFileLoading:
             mp.setitem(sys.modules, "soundfile", None)
             load_audio_file(wav_path)
 
+    def test_24bit_wav_resampling_error_uses_linear_fallback(self, tmp_path):
+        wav_path = tmp_path / "resample_24bit_soxr_error.wav"
+        source_values = [-4194304, 4194304]
+        raw_bytes = b"".join(
+            (value & 0xFFFFFF).to_bytes(3, byteorder="little", signed=False)
+            for value in source_values
+        )
+        with wave.open(str(wav_path), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(3)
+            wf.setframerate(11025)
+            wf.writeframes(raw_bytes)
+
+        soxr = MagicMock()
+        soxr.resample.side_effect = RuntimeError("unsupported SIMD path")
+        with patch.dict("sys.modules", {"soxr": soxr}):
+            loaded = load_audio_file(wav_path, target_sr=16000)
+
+        assert len(loaded) == 3
+        assert loaded[0] == pytest.approx(-0.5)
+        assert loaded[-1] == pytest.approx(0.5)
+        soxr.resample.assert_called_once()
+
+    def test_soundfile_resampling_error_uses_linear_fallback(self, tmp_path):
+        wav_path = tmp_path / "resample_soundfile_soxr_error.wav"
+        wav_path.write_bytes(b"audio fixture")
+        source = np.asarray([-0.5, 0.5], dtype=np.float32)
+        soundfile = MagicMock()
+        soundfile.read.return_value = (source, 11025)
+        soxr = MagicMock()
+        soxr.resample.side_effect = RuntimeError("unsupported SIMD path")
+
+        with patch.dict("sys.modules", {"soundfile": soundfile, "soxr": soxr}):
+            loaded = load_audio_file(wav_path, target_sr=16000)
+
+        assert len(loaded) == 3
+        assert loaded.dtype == np.float32
+        assert loaded[0] == pytest.approx(-0.5)
+        assert loaded[-1] == pytest.approx(0.5)
+        soxr.resample.assert_called_once()
+
     def test_load_24bit_wav_resampling_preserves_duration_frame_count(self, tmp_path):
         wav_path = tmp_path / "resample_24bit_8khz.wav"
         source_values = [-4194304, 4194304]
