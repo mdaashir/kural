@@ -1,36 +1,36 @@
 # SESSION.md
 
 ## Current milestone
-**Reject duplicate keys in push-to-talk chords**
+**Preserve punctuation after inline spoken-snippet expansion**
 
 ## Current branch
-`fix/chord-reject-duplicate-keys`
+`fix/snippet-preserve-punctuation`
 
 ## PR
-To be opened after final diff review and commit.
+To be opened after final checks and diff review.
 
 ## Verified state
-- PR #126 merged; local `main` was synced before this fix.
-- Reproduced `ChordMatcher("ctrl+ctrl")` activating after one Ctrl keydown.
-- `parse_chord()` now rejects duplicate normalized tokens; ordinary valid chords retain existing behavior.
-- Ruff passes and the full test suite passes (**640 tests**).
-- Site export tests pass (**4 tests**).
+- Reproduced: `"Please ping me."` expanded to `"Please message sent"`, dropping the period.
+- The snippet regex matched trailing punctuation, but replacement discarded it.
+- Regression covers trailing `.`, `,`, `!`, and `?`.
+- Ruff passed; full suite: 641 passed; site export tests: 4 passed.
+- Local `main` remains unchanged and in sync with `origin/main`.
 
-## Next step
-Review the focused diff, commit and push this branch, open a PR, then wait for review/merge per `AGENTS.md`.
+## Scope
+- Preserve matched trailing punctuation after anywhere-mode snippet replacement.
+- Leave trigger matching, standalone (`alone`) mode, and expansion text unchanged.
+- No release, runtime dependency, or deployment changes.
 
-## Scope and decisions
-- Duplicate aliases are rejected after canonical normalization (for example `ctrl+control`).
-- Distinct physical modifiers remain valid (for example `left ctrl+ctrl` can require both Ctrl keys).
-- Invalid specs fail closed as an empty chord; no destructive operations or user config were changed.
+## Next
+- Repeat required checks, review diff, commit and open the focused PR.
+- Wait for review and merge before starting another task, per `AGENTS.md`.
 
-## Verify / limitations
-- Listener behavior is covered with synthetic key events; physical keyboard-driver behavior still needs target-machine verification.
-- No release tag, published package, or deployment was changed by this PR.
+## Limitations
+- Tests exercise the pure formatter; no microphone, GPU, or desktop UI was used.
+- GitHub-hosted checks have not yet run for this branch.
 
 ## Decisions
-- Validate safety at chord parsing, the common consumer boundary, rather than adding separate settings-only validation.
-  Reason: all chord consumers then fail closed consistently.
-- Keep LICENSE, THIRD_PARTY_NOTICES and AGENTS.md unchanged; no third-party files were ported.
-  Reason: this is a small Kural-native validation fix.
-- Follow the `AGENTS.md` branch, test, diff-review, commit and PR workflow.
+- Keep punctuation outside the trigger replacement payload and append it unchanged.
+  Reason: formatting commands must not silently erase the sentence boundary punctuation the user spoke.
+- Preserve project attribution and instructions; no third-party code was changed.
+  Reason: this is a Kural-native formatting fix.
