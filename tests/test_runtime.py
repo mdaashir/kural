@@ -140,6 +140,18 @@ class TestKuralRuntimeStateTransitions:
             ]
         )
 
+    def test_empty_transcribe_path_returns_usage_error_without_starting_desktop(self, capsys):
+        from kural.__main__ import main
+
+        with patch("kural.runtime.KuralRuntime") as runtime:
+            for path in ("", "   "):
+                with pytest.raises(SystemExit) as error:
+                    main(["--transcribe", path])
+                assert error.value.code == 2
+                assert "argument --transcribe: must not be empty" in capsys.readouterr().err
+
+        runtime.assert_not_called()
+
     def test_orphaned_transcription_options_return_usage_error(self, capsys):
         from kural.__main__ import main
 
