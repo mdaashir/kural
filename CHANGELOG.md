@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keep `kural --stats` usable when legacy history entries have malformed, non-finite, or non-positive `audio_s` values.
 - Resample Sherpa live partial audio with a stateful SoXR stream, preserving timing across callback boundaries and flushing/resetting at recording boundaries.
 - Execute configured `hotkey` and `type` actions and report parse, injection, platform and UIPI failures honestly.
+- Sanitize dictated voice-note text into one plain-text Markdown bullet: flatten line breaks and escape Markdown syntax so speech cannot inject headings, links, or extra list items.
 
 ### Changed
 - The Windows installer launches the windowed app (`kural.exe`); `kural-console.exe` remains available for terminal commands. Start Menu and optional desktop shortcuts target the GUI.

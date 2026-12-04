@@ -9,12 +9,21 @@ configured vault or notes directory. Zero network calls, 100% private.
 
 import logging
 import os
+import re
 import time
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_SUBFOLDER = "Kural Notes"
+_MARKDOWN_SPECIAL = re.compile(r"([\\`*_{}\[\]<>()#+.!|~\-])")
+
+
+def _plain_markdown_text(text: str) -> str:
+    """Keep dictated content on one bullet line and neutralize Markdown syntax."""
+    single_line = re.sub(r"[\r\n\t\f\v]+", " ", text)
+    single_line = re.sub(r" +", " ", single_line).strip()
+    return _MARKDOWN_SPECIAL.sub(r"\\\1", single_line)
 
 
 def get_default_notes_dir() -> Path:
@@ -38,7 +47,7 @@ def save_voice_note(text: str, vault_dir: str | Path | None = None) -> tuple[boo
 
     Returns (success, message).
     """
-    clean_text = (text or "").strip()
+    clean_text = _plain_markdown_text(text or "")
     if not clean_text:
         return False, "Nothing to note"
 

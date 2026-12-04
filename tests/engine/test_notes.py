@@ -1,6 +1,7 @@
 """Tests for kural.engine.notes — voice notes and Obsidian vault quick-capture."""
 
 from pathlib import Path
+from unittest.mock import patch
 
 from kural.engine.notes import (
     _is_within_folder,
@@ -30,6 +31,26 @@ class TestVoiceNotes:
         content = files[0].read_text(encoding="utf-8")
         assert "tags: [kural, voice-note]" in content
         assert "Discuss architecture roadmap with team." in content
+
+    def test_multiline_voice_note_stays_inside_one_bullet(self, tmp_path):
+        with patch("kural.engine.notes.time.strftime", side_effect=["2026-12-04", "09:30"]):
+            ok, _ = save_voice_note("hello\n# Injected heading\n- second item", vault_dir=tmp_path)
+
+        assert ok is True
+        content = next(tmp_path.glob("*.md")).read_text(encoding="utf-8")
+        assert "- **09:30** Hello \\# Injected heading \\- second item." in content
+        assert "\n# Injected heading" not in content
+        assert "\n- second item" not in content
+
+    def test_markdown_syntax_is_escaped_in_voice_note(self, tmp_path):
+        with patch("kural.engine.notes.time.strftime", side_effect=["2026-12-04", "09:30"]):
+            ok, _ = save_voice_note(
+                "use [this](https://example.com) *literally* `code`", vault_dir=tmp_path
+            )
+
+        assert ok is True
+        content = next(tmp_path.glob("*.md")).read_text(encoding="utf-8")
+        assert r"\[this\]\(https://example\.com\) \*literally\* \`code\`." in content
 
     def test_save_multiple_notes_appends(self, tmp_path):
         save_voice_note("First thought", vault_dir=tmp_path)
