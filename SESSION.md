@@ -1,29 +1,28 @@
 # SESSION.md
 
 ## Current milestone
-**Fall back safely when SoXR resampling raises an error**
+**Emit contiguous IDs for non-empty transcription JSON segments**
 
 ## Current branch
-`fix/resample-runtime-fallback`
+`fix/transcription-json-contiguous-ids`
 
 ## PR
-To be opened after required checks and final diff review.
+To be opened after final checks, diff review and commit.
 
 ## Verified state
-- Confirmed both offline decoders handled missing SoXR but failed when its resampler raised a runtime error.
-- Added mocked regressions for standard 24-bit PCM WAV and soundfile decoder paths.
-- Focused file/API server tests pass.
-- No network, model download, or microphone was used.
+- Reproduced JSON segment IDs `[2, 4]` when empty segments preceded/interleaved non-empty segments.
+- `format_segments()` now filters empty segments before assigning 1-based output IDs.
+- Full pytest: 644 passed; site export tests: 4 passed; Ruff and lock checks passed.
 
 ## Scope and decisions
-- Prefer SoXR; if it is unavailable or its resampler errors, use the existing NumPy linear interpolation fallback.
-- Keep format decoding errors distinct; this fix only catches resampler failures.
-- No dependency, release tag, model, deployment, or user audio changes.
+- IDs describe emitted JSON records, so they are contiguous after empty text entries are omitted.
+- Text and SRT output behavior remains unchanged.
+- No release tag, package, deployment, model or user data changed.
 
 ## Next steps
-- Run Ruff, full pytest, site tests and packaging smoke; review the diff and update docs.
-- Commit, push and open a focused PR. Wait for review/merge per `AGENTS.md`.
+- Review diff, commit and open a focused PR with `gh`.
+- Wait for review and merge before another task, per `AGENTS.md`.
 
 ## Limitations
-- Linear interpolation is lower quality than SoXR; it is a compatibility fallback.
-- No real model/GPU or live audio integration run; behavior is covered by deterministic tests.
+- Formatter tests use synthetic segments; no model inference, recording or user transcript was used.
+- Hosted CI has not run for this branch yet.

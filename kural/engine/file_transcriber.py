@@ -188,15 +188,15 @@ def format_segments(segments: list[SegmentInfo], output_format: str = "text") ->
         return "\n".join(srt_lines).strip()
 
     if fmt == "json":
+        nonempty_segments = [segment for segment in segments if segment.text]
         data = [
             {
-                "id": idx + 1,
-                "start": round(s.start, 3),
-                "end": round(s.end, 3),
-                "text": s.text,
+                "id": idx,
+                "start": round(segment.start, 3),
+                "end": round(segment.end, 3),
+                "text": segment.text,
             }
-            for idx, s in enumerate(segments)
-            if s.text
+            for idx, segment in enumerate(nonempty_segments, start=1)
         ]
         return json.dumps(data, indent=2, ensure_ascii=False)
 
