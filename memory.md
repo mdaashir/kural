@@ -1,19 +1,16 @@
-# Memory — Push-to-talk chord validation
+# Memory — Inline snippet punctuation
 
-Last updated: 2026-12-04 07:43 IST
+Last updated: 2026-12-04 08:54 IST
 
 ## Current state
-- Reproduced duplicate chord bug: `ChordMatcher("ctrl+ctrl")` activated on a single Ctrl keydown because repeated spec tokens were checked against a set of pressed keys.
-- Current branch `fix/chord-reject-duplicate-keys` rejects duplicate normalized chord tokens in `parse_chord()`; distinct sided physical keys remain allowed.
-- Ruff check/format pass; full suite passes 640 tests; site export tests pass 4 tests.
-- No tag, release, package publish, Docker publish, or deployment changed.
+- Reproduced inline snippet expansion dropping trailing `.`, `,`, `!`, and `?` because the regex match included the punctuation but the replacement discarded it.
+- Branch `fix/snippet-preserve-punctuation` preserves punctuation after the replacement; standalone snippets and expansion text are unchanged.
+- Ruff passes; full suite: 641 passed; site export tests: 4 passed.
 
 ## Next session
-- Review and finish PR for `fix/chord-reject-duplicate-keys`; wait for user review/merge before starting another task.
-- Confirm synthetic keyboard tests on the real Windows keyboard driver when available.
+- Finish diff review, commit, push, and open one focused PR. Wait for user merge before any next task.
 
 ## Limits
-- `ctrl+ctrl` is invalid; aliases such as `ctrl+control` normalize as duplicates.
-- `left ctrl+ctrl` remains valid because two distinct physical keys can satisfy it.
-- This parser test does not validate hardware hook behavior on every keyboard driver.
-- Preserve project instructions and provenance; this Kural-native fix does not modify third-party notices.
+- Tests cover pure text transformation only. No live microphone, GPU, or Windows UI was run.
+- Hosted CI has not run yet for this branch.
+- No tags/releases, packages, or deployments were modified.

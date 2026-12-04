@@ -51,6 +51,12 @@ class TestApplySnippets:
         expanded = apply_snippets(text, self.snippets_cfg)
         assert "Best regards,\nMohamed Aashir" in expanded
 
+    def test_inline_snippet_preserves_trailing_punctuation(self):
+        snippet = [{"trigger": "ping me", "expansion": "message sent"}]
+        for punctuation in (".", ",", "!", "?"):
+            result = apply_snippets(f"Please ping me{punctuation}", snippet)
+            assert result == f"Please message sent{punctuation}"
+
     def test_alone_snippet_expands_only_full_normalized_utterance(self):
         config = [{"trigger": "open sesame", "expansion": "SECRET", "mode": "alone"}]
 

@@ -39,7 +39,7 @@ def _compile_pattern(triggers: tuple):
     sorted_triggers = sorted(triggers, key=len, reverse=True)
     parts = [r"[ \t]+".join(re.escape(w) for w in t.split()) for t in sorted_triggers]
     return re.compile(
-        r"\b(?:" + "|".join(parts) + r")\b[" + re.escape(_TRAILING_PUNCT) + r"]*",
+        r"\b(" + "|".join(parts) + r")(?:[" + re.escape(_TRAILING_PUNCT) + r"]+)?\b",
         re.IGNORECASE,
     )
 
