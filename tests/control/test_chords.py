@@ -42,8 +42,21 @@ class TestChordHelperFunctions:
         assert parse_chord("control + win") == ["ctrl", "windows"]
         assert parse_chord("altgr+space") == ["right alt", "space"]
 
+    def test_duplicate_normalized_keys_make_chord_invalid(self):
+        assert parse_chord("ctrl+ctrl") == []
+        assert parse_chord("ctrl+control") == []
+
 
 class TestChordMatcherTransitions:
+    def test_duplicate_key_chord_never_activates_from_single_press(self):
+        matcher = ChordMatcher("ctrl+ctrl")
+        assert matcher.feed("down", "ctrl") is None
+        assert matcher.active is False
+        assert matcher.feed("down", "left ctrl") is None
+        assert matcher.active is False
+        assert matcher.feed("down", "right ctrl") is None
+        assert matcher.active is False
+
     def test_single_modifier_chord_press_and_release(self):
         matcher = ChordMatcher("ctrl+windows")
         assert matcher.active is False

@@ -1,18 +1,19 @@
-# Memory — Post-PR #124 repository handoff
+# Memory — Push-to-talk chord validation
 
-Last updated: 2026-12-04
+Last updated: 2026-12-04 07:43 IST
 
 ## Current state
-- PR #124 merged into `main` at `bb10380`; docs refresh is on main and its local branch is removed.
-- Current Python suite: 636 passed.
-- GitHub Release/PyPI `cmd-kural==0.1.4`, GitHub Pages and the GHCR headless API image are live. Docker Hub remains optional and unconfigured.
-- Last bounded code audit found no new high-confidence deterministic bug outside recently fixed areas.
+- Reproduced duplicate chord bug: `ChordMatcher("ctrl+ctrl")` activated on a single Ctrl keydown because repeated spec tokens were checked against a set of pressed keys.
+- Current branch `fix/chord-reject-duplicate-keys` rejects duplicate normalized chord tokens in `parse_chord()`; distinct sided physical keys remain allowed.
+- Ruff check/format pass; full suite passes 640 tests; site export tests pass 4 tests.
+- No tag, release, package publish, Docker publish, or deployment changed.
 
-## Current task
-- Correct stale `SESSION.md` and `memory.md` handoffs on `docs/update-session-after-pr-124`; no code or release changes.
+## Next session
+- Review and finish PR for `fix/chord-reject-duplicate-keys`; wait for user review/merge before starting another task.
+- Confirm synthetic keyboard tests on the real Windows keyboard driver when available.
 
-## Next
-- Verify docs and checks, open a focused PR, and wait for merge. Then audit main for a concrete, reproducible issue.
-
-## Safety
-- No tags, packages, user data or deployments changed. `AGENTS.md` and `THIRD_PARTY_NOTICES.md` remain untouched.
+## Limits
+- `ctrl+ctrl` is invalid; aliases such as `ctrl+control` normalize as duplicates.
+- `left ctrl+ctrl` remains valid because two distinct physical keys can satisfy it.
+- This parser test does not validate hardware hook behavior on every keyboard driver.
+- Preserve project instructions and provenance; this Kural-native fix does not modify third-party notices.

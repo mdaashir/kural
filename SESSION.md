@@ -1,28 +1,36 @@
 # SESSION.md
 
 ## Current milestone
-**Post-PR #124 documentation and repository handoff audit**
+**Reject duplicate keys in push-to-talk chords**
 
 ## Current branch
-`docs/update-session-after-pr-124`
+`fix/chord-reject-duplicate-keys`
 
 ## PR
-To be opened after checks and diff review.
+To be opened after final diff review and commit.
 
 ## Verified state
-- PR #124 merged. Local `main` is synced to `bb10380`; its release-note, README badge, SESSION and memory cleanup is on main.
-- Latest local full-suite verification: `pytest -q` passed **636 tests**.
-- The live GitHub Pages site and v0.1.4 release were verified in the preceding docs iteration; GHCR hosts the headless API image.
-- No supported, deterministic code bug was found in the last bounded audit outside the recently fixed areas.
+- PR #126 merged; local `main` was synced before this fix.
+- Reproduced `ChordMatcher("ctrl+ctrl")` activating after one Ctrl keydown.
+- `parse_chord()` now rejects duplicate normalized tokens; ordinary valid chords retain existing behavior.
+- Ruff passes and the full test suite passes (**640 tests**).
+- Site export tests pass (**4 tests**).
 
-## Current change
-- Correct this handoff and `memory.md`, which still described PR #124 as pending and referenced the pre-merge commit.
-- No runtime, dependency, release-tag, package or deployment changes.
+## Next step
+Review the focused diff, commit and push this branch, open a PR, then wait for review/merge per `AGENTS.md`.
 
-## Next
-- Finish the docs diff, run Ruff and pytest, open one docs PR, and wait for review/merge.
-- After that merge, begin another bounded, evidence-backed bug audit from clean `main`.
+## Scope and decisions
+- Duplicate aliases are rejected after canonical normalization (for example `ctrl+control`).
+- Distinct physical modifiers remain valid (for example `left ctrl+ctrl` can require both Ctrl keys).
+- Invalid specs fail closed as an empty chord; no destructive operations or user config were changed.
 
-## Safeguards
-- Keep `AGENTS.md` and `THIRD_PARTY_NOTICES.md` unchanged.
-- Follow the branch, verification, diff-review, commit and PR process in `AGENTS.md`.
+## Verify / limitations
+- Listener behavior is covered with synthetic key events; physical keyboard-driver behavior still needs target-machine verification.
+- No release tag, published package, or deployment was changed by this PR.
+
+## Decisions
+- Validate safety at chord parsing, the common consumer boundary, rather than adding separate settings-only validation.
+  Reason: all chord consumers then fail closed consistently.
+- Keep LICENSE, THIRD_PARTY_NOTICES and AGENTS.md unchanged; no third-party files were ported.
+  Reason: this is a small Kural-native validation fix.
+- Follow the `AGENTS.md` branch, test, diff-review, commit and PR workflow.

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Reject duplicate canonical keys in multi-key push-to-talk chords; impossible specs such as `ctrl+ctrl` no longer activate from one physical key press.
 - Normalize CRLF, CR and LF in direct keyboard typing so Windows line breaks produce one Enter action each while preserving surrounding Unicode text.
 - Route `--format` and `--output` from the windowed executable to the console CLI, and reject either option when `--transcribe` is omitted.
 - Skip malformed JSON and valid non-object rows in local history logs. Normalize malformed text/task/app/date fields in returned records without rewriting stored history.
