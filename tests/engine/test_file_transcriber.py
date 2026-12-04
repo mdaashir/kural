@@ -60,6 +60,20 @@ class TestTimestampAndFormatting:
         assert data[0]["end"] == 1.8
         assert data[0]["text"] == "JSON test"
 
+    def test_format_segments_json_numbers_nonempty_segments_contiguously(self):
+        segments = [
+            SegmentInfo(start=0.0, end=0.5, text=""),
+            SegmentInfo(start=0.5, end=1.0, text="First"),
+            SegmentInfo(start=1.0, end=1.5, text="  "),
+            SegmentInfo(start=1.5, end=2.0, text=""),
+            SegmentInfo(start=2.0, end=2.5, text="Second"),
+        ]
+
+        data = json.loads(format_segments(segments, output_format="json"))
+
+        assert [segment["id"] for segment in data] == [1, 2]
+        assert [segment["text"] for segment in data] == ["First", "Second"]
+
     def test_invalid_format_raises(self):
         with pytest.raises(ValueError, match="Invalid output format"):
             format_segments([], output_format="unsupported_format")
