@@ -364,6 +364,8 @@ python -m kural --transcribe recording.wav --format srt --output subtitles.srt
 python -m kural --transcribe audio.wav --format json --output transcript.json
 ```
 
+Audio files are resampled to 16 kHz. Kural prefers SoXR; if SoXR is unavailable or rejects a valid resampling request, it falls back to NumPy linear interpolation. This fallback favors compatibility over best resampling quality.
+
 ### Local OpenAI-Compatible Transcription API
 
 Kural can serve transcription requests locally on `127.0.0.1` using the configured Whisper model:

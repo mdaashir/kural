@@ -38,6 +38,14 @@ def format_timestamp_srt(seconds: float) -> str:
     return f"{hours:02d}:{minutes:02d}:{secs:02d},{millis:03d}"
 
 
+def _linear_resample(audio: np.ndarray, source_sr: int, target_sr: int) -> np.ndarray:
+    """Resample mono audio with NumPy when the optional resampler is unavailable."""
+    target_length = max(1, round(len(audio) * target_sr / source_sr))
+    source_indices = np.arange(len(audio), dtype=np.float64)
+    target_indices = np.linspace(0, len(audio) - 1, num=target_length)
+    return np.interp(target_indices, source_indices, audio).astype(np.float32)
+
+
 def load_audio_file(file_path: str | Path, target_sr: int = 16000) -> np.ndarray:
     """Load an audio file into a 16 kHz mono float32 numpy array.
 
@@ -88,16 +96,19 @@ def load_audio_file(file_path: str | Path, target_sr: int = 16000) -> np.ndarray
 
             # Resample to target_sr if necessary
             if framerate != target_sr and len(samples) > 0:
-                target_length = max(1, round(len(samples) * target_sr / framerate))
-                # High-quality soxr resampling if available, else linear interpolation
+                # Prefer soxr; fall back to linear interpolation if unavailable or unsupported.
                 try:
                     import soxr
-
-                    samples = soxr.resample(samples, framerate, target_sr)
                 except ImportError:
-                    orig_indices = np.linspace(0, len(samples) - 1, num=len(samples))
-                    target_indices = np.linspace(0, len(samples) - 1, num=target_length)
-                    samples = np.interp(target_indices, orig_indices, samples).astype(np.float32)
+                    samples = _linear_resample(samples, framerate, target_sr)
+                else:
+                    try:
+                        samples = soxr.resample(samples, framerate, target_sr)
+                    except Exception as exc:
+                        logger.warning(
+                            "soxr resampling failed; using linear interpolation: %s", exc
+                        )
+                        samples = _linear_resample(samples, framerate, target_sr)
 
             return samples.astype(np.float32)
         except Exception as e:
@@ -115,13 +126,14 @@ def load_audio_file(file_path: str | Path, target_sr: int = 16000) -> np.ndarray
         if sr != target_sr and len(data) > 0:
             try:
                 import soxr
-
-                data = soxr.resample(data, sr, target_sr)
             except ImportError:
-                target_len = max(1, round(len(data) * target_sr / sr))
-                orig_idx = np.linspace(0, len(data) - 1, num=len(data))
-                target_idx = np.linspace(0, len(data) - 1, num=target_len)
-                data = np.interp(target_idx, orig_idx, data).astype(np.float32)
+                data = _linear_resample(data, sr, target_sr)
+            else:
+                try:
+                    data = soxr.resample(data, sr, target_sr)
+                except Exception as exc:
+                    logger.warning("soxr resampling failed; using linear interpolation: %s", exc)
+                    data = _linear_resample(data, sr, target_sr)
 
         return data.astype(np.float32)
     except ImportError:

@@ -1,16 +1,19 @@
-# Memory — Inline snippet punctuation
+# Memory — Release and resampler fallback work
 
-Last updated: 2026-12-04 08:54 IST
+Last updated: 2026-12-04
 
-## Current state
-- Reproduced inline snippet expansion dropping trailing `.`, `,`, `!`, and `?` because the regex match included the punctuation but the replacement discarded it.
-- Branch `fix/snippet-preserve-punctuation` preserves punctuation after the replacement; standalone snippets and expansion text are unchanged.
-- Ruff passes; full suite: 641 passed; site export tests: 4 passed.
+## Release state
+- `cmd-kural==0.1.4` is published on PyPI and GitHub Release v0.1.4.
+- The GitHub Pages marketing/documentation site and GHCR headless API image are deployed.
+- Published release tags are immutable; never move or reuse them.
 
-## Next session
-- Finish diff review, commit, push, and open one focused PR. Wait for user merge before any next task.
+## Current fix
+- Reproduced file/API resampling failure when installed SoXR raises a runtime exception (missing-SoXR ImportError fallback already worked).
+- Branch `fix/resample-runtime-fallback` adds NumPy linear interpolation fallback to both offline audio decoders.
+- Focused file/API decoder tests pass; full Ruff/pytest and packaging smoke remain before PR.
 
-## Limits
-- Tests cover pure text transformation only. No live microphone, GPU, or Windows UI was run.
-- Hosted CI has not run yet for this branch.
-- No tags/releases, packages, or deployments were modified.
+## Decisions and limits
+- Preserve decoding errors; only resampler exceptions use linear fallback.
+- Linear interpolation is lower quality than SoXR and serves only as a compatibility fallback.
+- Tests use mocked audio data; no recordings, model download, microphone, or user files were used.
+- No dependency or release-tag changes in this fix.

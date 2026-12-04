@@ -1,36 +1,29 @@
 # SESSION.md
 
 ## Current milestone
-**Preserve punctuation after inline spoken-snippet expansion**
+**Fall back safely when SoXR resampling raises an error**
 
 ## Current branch
-`fix/snippet-preserve-punctuation`
+`fix/resample-runtime-fallback`
 
 ## PR
-To be opened after final checks and diff review.
+To be opened after required checks and final diff review.
 
 ## Verified state
-- Reproduced: `"Please ping me."` expanded to `"Please message sent"`, dropping the period.
-- The snippet regex matched trailing punctuation, but replacement discarded it.
-- Regression covers trailing `.`, `,`, `!`, and `?`.
-- Ruff passed; full suite: 641 passed; site export tests: 4 passed.
-- Local `main` remains unchanged and in sync with `origin/main`.
+- Confirmed both offline decoders handled missing SoXR but failed when its resampler raised a runtime error.
+- Added mocked regressions for standard 24-bit PCM WAV and soundfile decoder paths.
+- Focused file/API server tests pass.
+- No network, model download, or microphone was used.
 
-## Scope
-- Preserve matched trailing punctuation after anywhere-mode snippet replacement.
-- Leave trigger matching, standalone (`alone`) mode, and expansion text unchanged.
-- No release, runtime dependency, or deployment changes.
+## Scope and decisions
+- Prefer SoXR; if it is unavailable or its resampler errors, use the existing NumPy linear interpolation fallback.
+- Keep format decoding errors distinct; this fix only catches resampler failures.
+- No dependency, release tag, model, deployment, or user audio changes.
 
-## Next
-- Repeat required checks, review diff, commit and open the focused PR.
-- Wait for review and merge before starting another task, per `AGENTS.md`.
+## Next steps
+- Run Ruff, full pytest, site tests and packaging smoke; review the diff and update docs.
+- Commit, push and open a focused PR. Wait for review/merge per `AGENTS.md`.
 
 ## Limitations
-- Tests exercise the pure formatter; no microphone, GPU, or desktop UI was used.
-- GitHub-hosted checks have not yet run for this branch.
-
-## Decisions
-- Keep punctuation outside the trigger replacement payload and append it unchanged.
-  Reason: formatting commands must not silently erase the sentence boundary punctuation the user spoke.
-- Preserve project attribution and instructions; no third-party code was changed.
-  Reason: this is a Kural-native formatting fix.
+- Linear interpolation is lower quality than SoXR; it is a compatibility fallback.
+- No real model/GPU or live audio integration run; behavior is covered by deterministic tests.
