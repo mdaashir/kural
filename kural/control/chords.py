@@ -51,8 +51,11 @@ def is_chord(spec: str) -> bool:
 
 
 def parse_chord(spec: str) -> list[str]:
-    """Parse a chord spec string like 'ctrl+windows' into canonical key tokens."""
-    return [normalize(p) for p in (spec or "").split("+") if p.strip()]
+    """Parse unique canonical key tokens; duplicate keys make a chord impossible."""
+    keys = [normalize(part) for part in (spec or "").split("+") if part.strip()]
+    if len(set(keys)) != len(keys):
+        return []
+    return keys
 
 
 class ChordMatcher:
