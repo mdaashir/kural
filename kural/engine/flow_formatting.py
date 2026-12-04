@@ -81,6 +81,9 @@ def format_flow_typography(text: str) -> str:
     # Remove spaces before punctuation marks: "word , word" -> "word, word"
     text = re.sub(r"\s+([,.:;?!])", r"\1", text)
 
+    # Protect common time abbreviations before punctuation spacing normalization.
+    text = re.sub(r"(?i)\b([ap])\.m\.", r"\1<kural-time-abbreviation>", text)
+
     # Ensure space after punctuation if followed by a letter/digit: "word,word" -> "word, word"
     text = re.sub(r"([,.:;?!])([a-zA-Z0-9])", r"\1 \2", text)
 
@@ -95,6 +98,7 @@ def format_flow_typography(text: str) -> str:
 
     # Match start of string or punctuation followed by space/newline
     text = re.sub(r"(^|[\.\?!]\s+|\n+)([a-z])", _capitalize_sentence, text)
+    text = re.sub(r"(?i)\b([ap])<kural-time-abbreviation>", r"\1.m.", text)
 
     # Trim leading/trailing whitespace
     return text.strip()

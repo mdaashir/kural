@@ -62,6 +62,15 @@ class TestFlowTypography:
         res = format_flow_typography(text)
         assert res == "First sentence. Second sentence? Third sentence! Done"
 
+    def test_time_abbreviations_do_not_start_false_sentences(self):
+        assert apply_flow_formatting("The meeting is at 3 p.m. tomorrow") == (
+            "The meeting is at 3 p.m. tomorrow"
+        )
+        assert apply_flow_formatting("We met at 3 a.m. today") == "We met at 3 a.m. today"
+        assert apply_flow_formatting("first sentence. second sentence") == (
+            "First sentence. Second sentence"
+        )
+
 
 class TestApplyFlowPipeline:
     def test_end_to_end_flow_formatting(self):
