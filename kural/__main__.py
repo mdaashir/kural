@@ -11,6 +11,13 @@ from kural.engine.utils import get_version
 logger = logging.getLogger(__name__)
 
 
+def _audio_file_argument(value: str) -> str:
+    """Reject an explicitly empty transcription path during CLI parsing."""
+    if not value.strip():
+        raise argparse.ArgumentTypeError("must not be empty")
+    return value
+
+
 def _is_desktop_start(argv: list[str]) -> bool:
     """Return true only when no command-line arguments were supplied."""
     return all(arg == "--windowed-launch" for arg in argv)
@@ -65,7 +72,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument(
         "--transcribe",
-        type=str,
+        type=_audio_file_argument,
         metavar="AUDIO_FILE",
         help="Transcribe an audio file offline (WAV, MP3, M4A, FLAC) and print or save the transcript.",
     )
