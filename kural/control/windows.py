@@ -421,7 +421,32 @@ def type_text_at_caret(text: str) -> bool:
         for idx, (vk, scan, flags) in enumerate(char_events):
             arr[idx].type = INPUT_KEYBOARD
             arr[idx].u.ki = _KEYBDINPUT(vk, scan, flags, 0, 0)
-        user32.SendInput(len(char_events), arr, ctypes.sizeof(_INPUT))
+        inserted = user32.SendInput(len(char_events), arr, ctypes.sizeof(_INPUT))
+        if inserted != len(char_events):
+            logger.error(
+                "SendInput inserted %s of %s keyboard events; stopping direct text delivery",
+                inserted,
+                len(char_events),
+            )
+            # A short write may have accepted a key-down without its key-up. Balance
+            # only accepted key-downs, then fail; do not retry or paste a partial string.
+            accepted_keyups = []
+            for vk, scan, flags in char_events[:inserted]:
+                if not flags & KEYEVENTF_KEYUP:
+                    accepted_keyups.append((vk, scan, flags | KEYEVENTF_KEYUP))
+            if accepted_keyups:
+                keyup_arr = (_INPUT * len(accepted_keyups))()
+                for idx, (vk, scan, flags) in enumerate(accepted_keyups):
+                    keyup_arr[idx].type = INPUT_KEYBOARD
+                    keyup_arr[idx].u.ki = _KEYBDINPUT(vk, scan, flags, 0, 0)
+                released = user32.SendInput(len(accepted_keyups), keyup_arr, ctypes.sizeof(_INPUT))
+                if released != len(accepted_keyups):
+                    logger.error(
+                        "SendInput released %s of %s pending key-up events",
+                        released,
+                        len(accepted_keyups),
+                    )
+            return False
         time.sleep(0.015)
 
     return True

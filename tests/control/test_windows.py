@@ -94,13 +94,60 @@ class TestWindowState:
         from kural.control.windows import type_text_at_caret
 
         with (
-            patch("ctypes.windll.user32.SendInput") as mock_send,
+            patch(
+                "ctypes.windll.user32.SendInput", side_effect=lambda count, *_: count
+            ) as mock_send,
             patch("kural.control.windows.check_foreground_elevation", return_value=(False, "")),
             patch("sys.platform", "win32"),
         ):
             ok = type_text_at_caret("Tamil குரல்\n")
             assert ok is True
             assert mock_send.call_count >= 10
+
+    def test_type_text_reports_zero_sendinput_events_as_failure(self):
+        from kural.control.windows import type_text_at_caret
+
+        with (
+            patch("ctypes.windll.user32.SendInput", return_value=0) as send_input,
+            patch("kural.control.windows.check_foreground_elevation", return_value=(False, "")),
+            patch("sys.platform", "win32"),
+            patch("time.sleep"),
+        ):
+            assert type_text_at_caret("a") is False
+
+        send_input.assert_called_once()
+
+    def test_type_text_releases_accepted_keydown_after_partial_sendinput(self):
+        from kural.control.windows import type_text_at_caret
+
+        accepted_events = []
+
+        def short_sendinput(count, inputs, _size):
+            events = [
+                (int(item.u.ki.wVk), int(item.u.ki.wScan), int(item.u.ki.dwFlags))
+                for item in inputs
+            ]
+            if events[0][2] & 0x0002:
+                # The helper's cleanup key-up succeeds fully.
+                accepted_events.extend(events)
+                return count
+            accepted = min(1, count)
+            accepted_events.extend(events[:accepted])
+            return accepted
+
+        with (
+            patch("ctypes.windll.user32.SendInput", side_effect=short_sendinput) as send_input,
+            patch("kural.control.windows.check_foreground_elevation", return_value=(False, "")),
+            patch("sys.platform", "win32"),
+            patch("time.sleep"),
+        ):
+            assert type_text_at_caret("ab") is False
+
+        # One accepted Unicode key-down must be balanced with its matching key-up.
+        assert len(accepted_events) == 2
+        assert accepted_events[0][2] == 0x0004
+        assert accepted_events[1] == (accepted_events[0][0], accepted_events[0][1], 0x0004 | 0x0002)
+        assert send_input.call_count == 2  # Initial partial batch plus matching key-up only.
 
     def test_type_text_normalizes_all_newline_forms_to_one_enter(self):
         from kural.control.windows import type_text_at_caret
