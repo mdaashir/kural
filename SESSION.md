@@ -1,28 +1,30 @@
 # SESSION.md
 
 ## Current milestone
-**Emit contiguous IDs for non-empty transcription JSON segments**
+**Prevent dictionary hotword updates from overwriting malformed user settings**
 
 ## Current branch
-`fix/transcription-json-contiguous-ids`
+`fix/dictionary-preserve-malformed-settings`
 
 ## PR
-To be opened after final checks, diff review and commit.
+PR to be opened with `gh` after checks and diff review.
 
-## Verified state
-- Reproduced JSON segment IDs `[2, 4]` when empty segments preceded/interleaved non-empty segments.
-- `format_segments()` now filters empty segments before assigning 1-based output IDs.
-- Full pytest: 644 passed; site export tests: 4 passed; Ruff and lock checks passed.
+## Last completed step
+Reproduced `add_hotword()` swallowing a YAML parse error and replacing the settings file with only the new hotword. It now raises `InvalidUserSettingsError` before writing, and the CLI reports that settings need repair.
 
-## Scope and decisions
-- IDs describe emitted JSON records, so they are contiguous after empty text entries are omitted.
-- Text and SRT output behavior remains unchanged.
-- No release tag, package, deployment, model or user data changed.
+## Decisions
+- Preserve malformed settings bytes; do not attempt partial recovery or overwrite.
+- Keep the existing Boolean return contract for valid add/duplicate cases.
+- Test with temporary settings files only; never touch real user configuration.
+
+## Verification status
+- Focused dictionary tests: 7 passed; CLI malformed-settings test passed.
+- Full Ruff/pytest/site checks pending.
 
 ## Next steps
-- Review diff, commit and open a focused PR with `gh`.
-- Wait for review and merge before another task, per `AGENTS.md`.
+- Run full project gates and review diff.
+- Commit, push, open PR with `gh`, then wait for review and merge per `AGENTS.md`.
 
-## Limitations
-- Formatter tests use synthetic segments; no model inference, recording or user transcript was used.
-- Hosted CI has not run for this branch yet.
+## Limits
+- This fix does not repair the user’s malformed settings; it reports the issue and preserves the file for manual recovery.
+- No package, tag, or deployment action is included.

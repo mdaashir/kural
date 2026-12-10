@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Refuse to add dictionary hotwords when existing user settings YAML is malformed, preserving the file instead of replacing unrelated settings.
 - Refuse to overwrite existing transcript output files, protecting both the source audio and unrelated files from accidental truncation.
 - Reject transcript output paths that resolve to the input audio file, preventing offline transcription from overwriting and destroying the source audio.
 - Reject empty or whitespace-only `--transcribe` paths during argument parsing instead of falling through to desktop startup.

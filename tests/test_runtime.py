@@ -161,6 +161,23 @@ class TestKuralRuntimeStateTransitions:
             assert error.value.code == 2
             assert "require --transcribe" in capsys.readouterr().err
 
+    def test_dict_add_cli_reports_invalid_settings_error(self, tmp_path, monkeypatch, capsys):
+        from kural.__main__ import main
+        from kural.engine.dictionary import InvalidUserSettingsError
+
+        monkeypatch.setenv("APPDATA", str(tmp_path))
+        with (
+            patch(
+                "kural.engine.dictionary.add_hotword",
+                side_effect=InvalidUserSettingsError("settings file is invalid"),
+            ),
+            pytest.raises(SystemExit) as error,
+        ):
+            main(["--dict-add", "Kural"])
+
+        assert error.value.code == 1
+        assert "settings file is invalid" in capsys.readouterr().err
+
     def test_windowed_doctor_relaunches_in_console_executable(self, tmp_path):
         import sys
 

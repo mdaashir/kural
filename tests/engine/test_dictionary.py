@@ -1,6 +1,13 @@
 """Tests for kural.engine.dictionary — adding, removing, and listing hotwords in user_settings.yaml."""
 
-from kural.engine.dictionary import add_hotword, list_hotwords, remove_hotword
+import pytest
+
+from kural.engine.dictionary import (
+    InvalidUserSettingsError,
+    add_hotword,
+    list_hotwords,
+    remove_hotword,
+)
 
 
 class TestDictionaryHotwords:
@@ -16,6 +23,29 @@ class TestDictionaryHotwords:
         words = list_hotwords(settings_path=dummy_file)
         assert "Aashir" in words
         assert "குரல்" in words
+
+    def test_add_hotword_preserves_malformed_settings_without_rewriting(self, tmp_path):
+        settings = tmp_path / "user_settings.yaml"
+        malformed = "whisper:\n  device: cuda\n  language: en\nunrelated: [\n"
+        settings.write_text(malformed, encoding="utf-8")
+
+        with pytest.raises(InvalidUserSettingsError, match="Existing user settings are invalid"):
+            add_hotword("Kural", settings_path=settings)
+        assert settings.read_text(encoding="utf-8") == malformed
+
+    def test_add_hotword_preserves_valid_unrelated_settings(self, tmp_path):
+        settings = tmp_path / "user_settings.yaml"
+        settings.write_text(
+            "whisper:\n  device: cuda\n  language: en\ncustom: keep\n",
+            encoding="utf-8",
+        )
+
+        assert add_hotword("Kural", settings_path=settings) is True
+        written = settings.read_text(encoding="utf-8")
+        assert "device: cuda" in written
+        assert "language: en" in written
+        assert "custom: keep" in written
+        assert "- Kural" in written
 
     def test_add_duplicate_returns_false(self, tmp_path):
         dummy_file = tmp_path / "user_settings.yaml"

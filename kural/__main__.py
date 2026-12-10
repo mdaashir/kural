@@ -316,9 +316,14 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     if args.dict_add:
-        from kural.engine.dictionary import add_hotword
+        from kural.engine.dictionary import InvalidUserSettingsError, add_hotword
 
-        if add_hotword(args.dict_add):
+        try:
+            added = add_hotword(args.dict_add)
+        except InvalidUserSettingsError as exc:
+            print(f"✗ {exc}", file=sys.stderr)
+            sys.exit(1)
+        if added:
             print(f"✓ Added '{args.dict_add}' to dictionary hotwords.")
         else:
             print(f"✗ Word '{args.dict_add}' is already present or empty.")
