@@ -1,4 +1,4 @@
-# Memory — Transcription JSON segment IDs
+# Memory — Dictionary settings preservation
 
 Last updated: 2026-12-04
 
@@ -7,10 +7,12 @@ Last updated: 2026-12-04
 - The GitHub Pages site and GHCR headless API image are deployed.
 
 ## Current fix
-- Reproduced JSON segment IDs `[2, 4]` when empty Whisper segments preceded/interleaved non-empty segments.
-- Branch `fix/transcription-json-contiguous-ids` filters empty segments before assigning contiguous 1-based JSON output IDs.
-- Full pytest: 644 passed; site tests: 4 passed; Ruff, format and lock checks passed.
+- Reproduced `add_hotword()` replacing malformed `user_settings.yaml` with a hotword-only mapping.
+- Branch `fix/dictionary-preserve-malformed-settings` makes dictionary add fail closed with `InvalidUserSettingsError` and preserves the original file bytes.
+- CLI reports the invalid-settings condition distinctly from duplicate/empty words.
+- Tests use temporary files; no real user configuration was read or changed.
+- Ruff, full pytest, and site tests remain to be run for this iteration.
 
 ## Limits
-- Text and SRT formats are unchanged. The regression uses synthetic segments, not user audio.
-- No tag, release, package publish, or deployment changed.
+- The fix does not repair malformed settings; it reports the parse issue and preserves the file for manual recovery.
+- No release tag, package publication, or deployment is part of this change.

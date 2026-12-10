@@ -18,6 +18,10 @@ logger = logging.getLogger(__name__)
 USER_SETTINGS = "user_settings.yaml"
 
 
+class InvalidUserSettingsError(ValueError):
+    """Raised when a dictionary update cannot safely parse existing settings."""
+
+
 def _get_settings_path() -> Path:
     return Path(get_user_app_data_path()) / USER_SETTINGS
 
@@ -51,8 +55,11 @@ def add_hotword(word: str, settings_path: Path | None = None) -> bool:
         try:
             with open(path, encoding="utf-8") as f:
                 data = yaml.load(f) or {}
-        except Exception:
-            data = {}
+        except Exception as exc:
+            logger.warning("Could not add hotword because settings could not be parsed: %s", exc)
+            raise InvalidUserSettingsError(
+                f"Existing user settings are invalid; no changes were written to {path}"
+            ) from exc
 
     whisper = data.setdefault("whisper", {})
     current = list(whisper.get("hotwords") or [])
