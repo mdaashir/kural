@@ -383,6 +383,16 @@ def type_text_at_caret(text: str) -> bool:
     KEYEVENTF_UNICODE = 0x0004
     VK_RETURN = 0x0D
 
+    class _MOUSEINPUT(ctypes.Structure):
+        _fields_ = [
+            ("dx", wintypes.LONG),
+            ("dy", wintypes.LONG),
+            ("mouseData", wintypes.DWORD),
+            ("dwFlags", wintypes.DWORD),
+            ("time", wintypes.DWORD),
+            ("dwExtraInfo", ctypes.c_size_t),
+        ]
+
     class _KEYBDINPUT(ctypes.Structure):
         _fields_ = [
             ("wVk", wintypes.WORD),
@@ -392,8 +402,19 @@ def type_text_at_caret(text: str) -> bool:
             ("dwExtraInfo", ctypes.c_size_t),
         ]
 
+    class _HARDWAREINPUT(ctypes.Structure):
+        _fields_ = [
+            ("uMsg", wintypes.DWORD),
+            ("wParamL", wintypes.WORD),
+            ("wParamH", wintypes.WORD),
+        ]
+
     class _INPUTUNION(ctypes.Union):
-        _fields_ = [("ki", _KEYBDINPUT)]
+        # The union must include every native member, especially the largest
+        # MOUSEINPUT: its size sets cbSize. A keyboard-only union is too small
+        # (32 vs 40 bytes on 64-bit Windows), so SendInput rejects every call
+        # with ERROR_INVALID_PARAMETER (87) and inserts no events.
+        _fields_ = [("mi", _MOUSEINPUT), ("ki", _KEYBDINPUT), ("hi", _HARDWAREINPUT)]
 
     class _INPUT(ctypes.Structure):
         _fields_ = [("type", wintypes.DWORD), ("u", _INPUTUNION)]

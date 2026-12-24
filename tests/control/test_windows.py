@@ -1,5 +1,6 @@
 """Tests for kural.control.windows — mocked window management without OS side-effects."""
 
+import ctypes
 from unittest.mock import patch
 
 import pytest
@@ -118,6 +119,47 @@ class TestWindowState:
             assert type_text_at_caret("a") is False
 
         send_input.assert_called_once()
+
+    def test_type_text_input_struct_has_native_sendinput_size(self):
+        # Regression: the INPUT union must include the largest native member
+        # (MOUSEINPUT). A keyboard-only union shrank cbSize to 32 bytes on
+        # 64-bit Windows, so SendInput rejected every call with
+        # ERROR_INVALID_PARAMETER (87) and inserted no events.
+        from kural.control.windows import type_text_at_caret
+
+        class _ReferenceMouseInput(ctypes.Structure):
+            _fields_ = [
+                ("dx", ctypes.c_long),
+                ("dy", ctypes.c_long),
+                ("mouseData", ctypes.c_ulong),
+                ("dwFlags", ctypes.c_ulong),
+                ("time", ctypes.c_ulong),
+                ("dwExtraInfo", ctypes.c_size_t),
+            ]
+
+        captured = {}
+
+        def capture_sendinput(count, inputs, size):
+            captured["cb_size"] = int(size)
+            captured["input_type"] = type(inputs[0])
+            captured["union_size"] = ctypes.sizeof(inputs[0].u)
+            return count
+
+        with (
+            patch("ctypes.windll.user32.SendInput", side_effect=capture_sendinput),
+            patch("kural.control.windows.check_foreground_elevation", return_value=(False, "")),
+            patch("sys.platform", "win32"),
+            patch("time.sleep"),
+        ):
+            assert type_text_at_caret("a") is True
+
+        # The union must be wide enough for MOUSEINPUT, the largest member.
+        assert captured["union_size"] >= ctypes.sizeof(_ReferenceMouseInput)
+        # cbSize must equal the full INPUT struct that SendInput validates.
+        assert captured["cb_size"] == ctypes.sizeof(captured["input_type"])
+        # Exact x64 ABI value the OS accepts; 32 was rejected with error 87.
+        if ctypes.sizeof(ctypes.c_size_t) == 8:
+            assert captured["cb_size"] == 40
 
     def test_type_text_releases_accepted_keydown_after_partial_sendinput(self):
         from kural.control.windows import type_text_at_caret
