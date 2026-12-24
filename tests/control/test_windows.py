@@ -2,6 +2,8 @@
 
 from unittest.mock import patch
 
+import pytest
+
 from kural.control.windows import (
     SW_MAXIMIZE,
     SW_MINIMIZE,
@@ -148,6 +150,27 @@ class TestWindowState:
         assert accepted_events[0][2] == 0x0004
         assert accepted_events[1] == (accepted_events[0][0], accepted_events[0][1], 0x0004 | 0x0002)
         assert send_input.call_count == 2  # Initial partial batch plus matching key-up only.
+
+    @pytest.mark.parametrize(("accepted", "expected_cleanup"), [(2, 0), (3, 1)])
+    def test_type_text_releases_only_keys_still_down(self, accepted, expected_cleanup):
+        from kural.control.windows import type_text_at_caret
+
+        counts = []
+
+        def short_first_sendinput(count, _inputs, _size):
+            counts.append(count)
+            return accepted if len(counts) == 1 else count
+
+        with (
+            patch("ctypes.windll.user32.SendInput", side_effect=short_first_sendinput),
+            patch("kural.control.windows.check_foreground_elevation", return_value=(False, "")),
+            patch("sys.platform", "win32"),
+            patch("time.sleep"),
+        ):
+            # A character outside the BMP is two down/up pairs in one batch.
+            assert type_text_at_caret("\U0001f600") is False
+
+        assert counts == [4] + [1] * expected_cleanup
 
     def test_type_text_normalizes_all_newline_forms_to_one_enter(self):
         from kural.control.windows import type_text_at_caret

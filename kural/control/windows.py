@@ -428,24 +428,12 @@ def type_text_at_caret(text: str) -> bool:
                 inserted,
                 len(char_events),
             )
-            # A short write may have accepted a key-down without its key-up. Balance
-            # only accepted key-downs, then fail; do not retry or paste a partial string.
-            accepted_keyups = []
-            for vk, scan, flags in char_events[:inserted]:
-                if not flags & KEYEVENTF_KEYUP:
-                    accepted_keyups.append((vk, scan, flags | KEYEVENTF_KEYUP))
-            if accepted_keyups:
-                keyup_arr = (_INPUT * len(accepted_keyups))()
-                for idx, (vk, scan, flags) in enumerate(accepted_keyups):
-                    keyup_arr[idx].type = INPUT_KEYBOARD
-                    keyup_arr[idx].u.ki = _KEYBDINPUT(vk, scan, flags, 0, 0)
-                released = user32.SendInput(len(accepted_keyups), keyup_arr, ctypes.sizeof(_INPUT))
-                if released != len(accepted_keyups):
-                    logger.error(
-                        "SendInput released %s of %s pending key-up events",
-                        released,
-                        len(accepted_keyups),
-                    )
+            # Events alternate key-down/key-up, so an odd count leaves exactly one key
+            # down. Release it, then fail; do not retry or paste a partial string.
+            if inserted % 2:
+                keyup = (_INPUT * 1)(arr[inserted])
+                if user32.SendInput(1, keyup, ctypes.sizeof(_INPUT)) != 1:
+                    logger.error("SendInput could not release the pending key")
             return False
         time.sleep(0.015)
 
