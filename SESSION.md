@@ -27,6 +27,7 @@ Open against `main`, awaiting user review and merge: see the PR list for this br
 - User tests in Notepad, reviews and merges the PR, and deletes the remote branch.
 - After the merge is confirmed: `git checkout main && git pull`, delete the local branch.
 - Next task candidate: fix the timing-dependent `test_windowed_transcription_options_relaunch_to_console`. The app-index background thread calls the patched `subprocess.Popen`.
+- Open Dependabot alerts (not from this branch): `minimatch` in `site/package-lock.json` (low, fixed in 11.0.10); `pillow` in `uv.lock` (medium, no patched version listed).
 - Win32 calls probed and working: volume, window listing, foreground app lookup, single-instance lock. Not probed: administrator-window detection, overlay click-through.
 
 ## Limits
