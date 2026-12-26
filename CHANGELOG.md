@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Fix caret-aware insertion on 64-bit Windows: reading the text before the cursor always failed. It now works in standard Edit and RichEdit boxes and leaves dictation unadjusted elsewhere.
 - Fix mouse push-to-talk on 64-bit Windows: the hook failed to install (error 126) and forwarding events overflowed. Kural now also warns on screen if the hook cannot start.
 - Report direct keyboard typing as failed when Windows accepts only some of the input, releasing any key left down instead of claiming success.
 - Define the complete Win32 `INPUT` union (including `MOUSEINPUT`) so `SendInput` receives the required structure size; the keyboard-only union made `cbSize` too small (32 instead of 40 bytes on 64-bit Windows), so the OS rejected every direct-typing call with `ERROR_INVALID_PARAMETER` (87) and inserted no events.
