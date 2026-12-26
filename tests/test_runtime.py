@@ -19,6 +19,8 @@ def isolated_runtime_environment(tmp_path, monkeypatch):
         lambda: WindowInfo(1001, "Test document", "winword.exe"),
     )
     monkeypatch.setattr("kural.control.windows.get_foreground_hwnd", lambda: 1001)
+    # Reads real window text; test_caret.py covers it against windows the tests own.
+    monkeypatch.setattr("kural.control.windows.get_text_before_caret", lambda: None)
 
 
 class TestKuralRuntimeStateTransitions:
