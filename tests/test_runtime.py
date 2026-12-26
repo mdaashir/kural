@@ -744,6 +744,27 @@ class TestKuralRuntimeStateTransitions:
         self.runtime.tray.notify_model_unavailable.assert_called_once()
         shutdown.assert_called_once()
 
+    @pytest.mark.parametrize(("started", "warnings"), [(False, 1), (True, 0)])
+    def test_run_warns_on_screen_when_mouse_hook_does_not_start(self, started, warnings):
+        ui = MagicMock()
+        ui.mouse.start.return_value = started
+        self.runtime.overlay = ui.overlay
+        self.runtime.mouse_trigger = ui.mouse
+        self.runtime.tray = MagicMock()
+        self.runtime.terminal_title = MagicMock()
+        self.runtime.start_hotkeys = MagicMock(return_value=True)
+
+        with (
+            patch("kural.runtime.time.sleep", side_effect=KeyboardInterrupt),
+            patch.object(self.runtime, "shutdown"),
+        ):
+            self.runtime.run()
+
+        calls = [c[0] for c in ui.mock_calls]
+        assert calls.count("overlay.flash_error") == warnings
+        # The overlay drops messages sent before it starts.
+        assert calls.index("overlay.start") < calls.index("mouse.start")
+
     def test_engine_init_rolls_back_partial_audio_services(self):
         self.runtime.recorder = None
         self.runtime.streaming = None

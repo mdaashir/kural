@@ -67,6 +67,45 @@ def decode_mouse_event(wparam: int, lparam: int) -> tuple[str | None, bool | Non
     return None, None
 
 
+def _load_api() -> tuple[ctypes.CDLL, ctypes.CDLL]:
+    """Load user32 and kernel32 with signatures that keep 64-bit values intact.
+
+    Undeclared ctypes calls assume C int, which truncates module handles and
+    overflows on pointer-sized LPARAMs. Private instances keep these
+    declarations from leaking into other modules' ``ctypes.windll`` calls.
+    """
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    msg = ctypes.POINTER(wintypes.MSG)
+    signatures = (
+        (kernel32.GetModuleHandleW, [wintypes.LPCWSTR], wintypes.HMODULE),
+        (kernel32.GetCurrentThreadId, [], wintypes.DWORD),
+        (
+            user32.SetWindowsHookExW,
+            [ctypes.c_int, HOOKPROC, wintypes.HINSTANCE, wintypes.DWORD],
+            wintypes.HHOOK,
+        ),
+        (
+            user32.CallNextHookEx,
+            [wintypes.HHOOK, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM],
+            wintypes.LPARAM,
+        ),
+        (user32.UnhookWindowsHookEx, [wintypes.HHOOK], wintypes.BOOL),
+        (user32.GetMessageW, [msg, wintypes.HWND, wintypes.UINT, wintypes.UINT], wintypes.BOOL),
+        (user32.TranslateMessage, [msg], wintypes.BOOL),
+        (user32.DispatchMessageW, [msg], wintypes.LPARAM),
+        (
+            user32.PostThreadMessageW,
+            [wintypes.DWORD, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM],
+            wintypes.BOOL,
+        ),
+    )
+    for function, argtypes, restype in signatures:
+        function.argtypes = argtypes
+        function.restype = restype
+    return user32, kernel32
+
+
 class MouseButtonTrigger:
     """Calls on_press and on_release when configured mouse button goes down / up.
 
@@ -97,6 +136,7 @@ class MouseButtonTrigger:
         self._ready = threading.Event()
         self._held: set[str] = set()
         self._proc = HOOKPROC(self._hook_proc)
+        self._user32, self._kernel32 = _load_api() if is_supported() else (None, None)
 
     def _hook_proc(self, n_code: int, wparam: int, lparam: int) -> int:
         if n_code == 0:
@@ -118,27 +158,15 @@ class MouseButtonTrigger:
             except Exception as e:
                 logger.debug(f"Mouse hook procedure error: {e}")
 
-        if sys.platform == "win32":
-            user32 = ctypes.WinDLL("user32", use_last_error=True)
-            return user32.CallNextHookEx(None, n_code, wparam, lparam)
+        if self._user32 is not None:
+            return self._user32.CallNextHookEx(None, n_code, wparam, lparam)
         return 0
 
     def _run(self) -> None:
         if sys.platform != "win32":
             return
 
-        user32 = ctypes.WinDLL("user32", use_last_error=True)
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-
-        user32.SetWindowsHookExW.argtypes = [
-            ctypes.c_int,
-            HOOKPROC,
-            wintypes.HINSTANCE,
-            wintypes.DWORD,
-        ]
-        user32.SetWindowsHookExW.restype = wintypes.HHOOK
-        user32.UnhookWindowsHookEx.argtypes = [wintypes.HHOOK]
-
+        user32, kernel32 = self._user32, self._kernel32
         self._thread_id = kernel32.GetCurrentThreadId()
         self._hook = user32.SetWindowsHookExW(
             WH_MOUSE_LL, self._proc, kernel32.GetModuleHandleW(None), 0
@@ -176,8 +204,7 @@ class MouseButtonTrigger:
     def stop(self) -> None:
         """Unhook and terminate the mouse hook thread."""
         if sys.platform == "win32" and self._thread_id and self._thread and self._thread.is_alive():
-            user32 = ctypes.WinDLL("user32", use_last_error=True)
-            user32.PostThreadMessageW(self._thread_id, WM_QUIT, 0, 0)
+            self._user32.PostThreadMessageW(self._thread_id, WM_QUIT, 0, 0)
             self._thread.join(timeout=2.0)
 
         self._thread = None

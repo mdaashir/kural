@@ -269,8 +269,7 @@ class KuralRuntime:
                 self.whisper_cfg = candidate_cfg
                 self._model_startup_error = ""
                 self.start_hotkeys()
-                if self.mouse_trigger:
-                    self.mouse_trigger.start()
+                self._start_mouse_trigger()
         except Exception:
             logger.exception("CPU recovery failed")
             self.overlay.flash_error("CPU startup failed — see kural.log")
@@ -890,6 +889,15 @@ class KuralRuntime:
             logger.warning(f"Could not bind global hotkeys: {e}")
             return False
 
+    def _start_mouse_trigger(self) -> None:
+        """Start the mouse push-to-talk hook and warn the user if it cannot."""
+        if self.mouse_trigger and not self.mouse_trigger.start():
+            print(
+                "⚠️  Mouse push-to-talk is unavailable. Use the keyboard hotkey; "
+                "details are in kural.log."
+            )
+            self.overlay.flash_error("Mouse button failed")
+
     def run(self) -> None:
         """Run the main daemon loop."""
         self._running = True
@@ -907,12 +915,13 @@ class KuralRuntime:
 
         if self.engine is not None:
             self.start_hotkeys()
-            if self.mouse_trigger:
-                self.mouse_trigger.start()
         if getattr(self, "terminal_title", None):
             self.terminal_title.start()
         self.overlay.start()
         self.tray.start()
+        # After the overlay: it drops warnings sent before it starts.
+        if self.engine is not None:
+            self._start_mouse_trigger()
         try:
             if self._model_startup_error:
                 self.tray.notify_model_unavailable()

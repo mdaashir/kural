@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Fix mouse push-to-talk on 64-bit Windows: the hook failed to install (error 126) and forwarding events overflowed. Kural now also warns on screen if the hook cannot start.
 - Report direct keyboard typing as failed when Windows accepts only some of the input, releasing any key left down instead of claiming success.
 - Define the complete Win32 `INPUT` union (including `MOUSEINPUT`) so `SendInput` receives the required structure size; the keyboard-only union made `cbSize` too small (32 instead of 40 bytes on 64-bit Windows), so the OS rejected every direct-typing call with `ERROR_INVALID_PARAMETER` (87) and inserted no events.
 - Refuse to add dictionary hotwords when existing user settings YAML is malformed, preserving the file instead of replacing unrelated settings.
