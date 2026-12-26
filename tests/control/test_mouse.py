@@ -1,6 +1,8 @@
 """Tests for kural.control.mouse — Win32 mouse button push-to-talk trigger."""
 
 import ctypes
+import ctypes.wintypes as wintypes
+import sys
 import time
 from unittest.mock import MagicMock, patch
 
@@ -82,14 +84,39 @@ class TestMouseButtonTriggerHook:
 
     def test_hook_proc_ignores_unconfigured_button(self):
         trigger = MouseButtonTrigger("x1", lambda: None, lambda: None)
+        trigger._user32 = MagicMock()
+        trigger._user32.CallNextHookEx.return_value = 0
 
-        with (
-            patch("kural.control.mouse.decode_mouse_event", return_value=("middle", True)),
-            patch("ctypes.WinDLL") as mock_dll,
-        ):
-            mock_user32 = MagicMock()
-            mock_user32.CallNextHookEx.return_value = 0
-            mock_dll.return_value = mock_user32
-
+        with patch("kural.control.mouse.decode_mouse_event", return_value=("middle", True)):
             res = trigger._hook_proc(0, WM_MBUTTONDOWN, 0)
-            assert res == 0  # Passed through to CallNextHookEx
+
+        assert res == 0  # Passed through to CallNextHookEx
+        trigger._user32.CallNextHookEx.assert_called_once_with(None, 0, WM_MBUTTONDOWN, 0)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="needs the real Win32 ABI")
+class TestMouseHook64BitAbi:
+    """Call real Windows functions, without installing a hook."""
+
+    def test_forwards_events_whose_lparam_exceeds_32_bits(self):
+        trigger = MouseButtonTrigger("x1", lambda: None, lambda: None)
+
+        # Outside a hook chain CallNextHookEx returns 0 and ignores the pointer.
+        assert trigger._hook_proc(0, 0x0200, 0x7FF6_0000_1000) == 0
+
+    def test_installs_with_the_untruncated_module_handle(self):
+        real_windll = ctypes.WinDLL
+        reference = real_windll("kernel32")
+        reference.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+        reference.GetModuleHandleW.restype = wintypes.HMODULE
+        fake_user32 = MagicMock()
+        fake_user32.SetWindowsHookExW.return_value = 0  # Never install.
+
+        def load(name, **kwargs):
+            return fake_user32 if name == "user32" else real_windll(name, **kwargs)
+
+        with patch("ctypes.WinDLL", side_effect=load):
+            MouseButtonTrigger("x1", lambda: None, lambda: None)._run()
+
+        module = fake_user32.SetWindowsHookExW.call_args.args[2]
+        assert module == reference.GetModuleHandleW(None)
