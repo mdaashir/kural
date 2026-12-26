@@ -1,31 +1,34 @@
 # SESSION.md
 
 ## Current milestone
-**Make mouse push-to-talk work on 64-bit Windows** (post-M5 reliability fixes)
+**Make caret-aware insertion work on 64-bit Windows** (post-M5 reliability fixes)
 
 ## Current branch
-`fix/mouse-hook-64bit`
+`fix/caret-context-read`
 
 ## PR
 Open against `main`, awaiting user review and merge: see the PR list for this branch.
 
 ## Last completed step
-The mouse hook never installed on 64-bit Windows (error 126: module handle cut to 32 bits) and forwarding a 64-bit `LPARAM` raised `OverflowError`. `mouse.py` now declares signatures for its Win32 calls, and the runtime warns on screen if the hook cannot start. Previous PR #137 (direct typing) is merged.
+`get_text_before_caret()` passed a 64-bit buffer address as a C int, so it failed whenever the box held text. It now declares its Win32 signatures and reads only standard Edit/RichEdit boxes. Previous PR #138 (mouse hook) is merged.
 
 ## Decisions
-- Use private `WinDLL` instances so signatures do not leak into other modules' `ctypes.windll` calls.
-- Start the mouse hook after the overlay, because the overlay drops messages sent before it starts.
+- Only standard text boxes are read: other windows answer these messages with their title.
+- Boxes over 65,535 characters are unknown: a plain Edit control silently wraps the position.
+- Runtime tests stub the caret read so they never read real window text.
 
 ## Verification status
-- `ruff check .` and `ruff format --check .` pass; `pytest -q` 662 passed; site export tests 4 passed.
-- Real machine: hook installs and removes; it received 4 real mouse moves (40-bit `LPARAM`) and forwarded them with no errors.
-- **(verify)** A physical button press (record on hold, stop on release, no browser Back) is still to be tested by the user.
+- `ruff check .` and `ruff format --check .` pass; `pytest -q` 677 passed; site export tests 4 passed.
+- Real machine: read hidden Edit and RichEdit boxes owned by another process (Tamil, emoji, multi-line); password boxes refused.
+- **(verify)** Dictating mid-sentence in Windows 11 Notepad (`RichEditD2DPT`) is still to be tested by the user.
+- **(verify)** Physical mouse button press from PR #138 has not been reported back.
 
 ## Next steps
-- User tests the button, reviews and merges the PR, and deletes the remote branch.
+- User tests in Notepad, reviews and merges the PR, and deletes the remote branch.
 - After the merge is confirmed: `git checkout main && git pull`, delete the local branch.
-- Next task candidate: check argument and return types on the other Win32 `ctypes` calls (`windows.py`, `instance_manager.py`, `overlay.py`, `media.py`). Mocked tests cannot catch size or type errors there. DPAPI passed a real round trip.
+- Next task candidate: fix the timing-dependent `test_windowed_transcription_options_relaunch_to_console`. The app-index background thread calls the patched `subprocess.Popen`.
+- Win32 calls probed and working: volume, window listing, foreground app lookup, single-instance lock. Not probed: administrator-window detection, overlay click-through.
 
 ## Limits
-- With the overlay disabled, the hook warning reaches only the console and `kural.log`.
-- Press and release callbacks run on separate threads, so their order is not guaranteed for an extremely short click (unchanged, not reproduced).
+- WinForms-wrapped text boxes and custom editors are treated as unknown.
+- With the overlay disabled, the mouse hook warning reaches only the console and `kural.log`.
