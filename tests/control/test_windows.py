@@ -1,6 +1,9 @@
 """Tests for kural.control.windows — mocked window management without OS side-effects."""
 
+import ctypes
 from unittest.mock import patch
+
+import pytest
 
 from kural.control.windows import (
     SW_MAXIMIZE,
@@ -94,13 +97,122 @@ class TestWindowState:
         from kural.control.windows import type_text_at_caret
 
         with (
-            patch("ctypes.windll.user32.SendInput") as mock_send,
+            patch(
+                "ctypes.windll.user32.SendInput", side_effect=lambda count, *_: count
+            ) as mock_send,
             patch("kural.control.windows.check_foreground_elevation", return_value=(False, "")),
             patch("sys.platform", "win32"),
         ):
             ok = type_text_at_caret("Tamil குரல்\n")
             assert ok is True
             assert mock_send.call_count >= 10
+
+    def test_type_text_reports_zero_sendinput_events_as_failure(self):
+        from kural.control.windows import type_text_at_caret
+
+        with (
+            patch("ctypes.windll.user32.SendInput", return_value=0) as send_input,
+            patch("kural.control.windows.check_foreground_elevation", return_value=(False, "")),
+            patch("sys.platform", "win32"),
+            patch("time.sleep"),
+        ):
+            assert type_text_at_caret("a") is False
+
+        send_input.assert_called_once()
+
+    def test_type_text_input_struct_has_native_sendinput_size(self):
+        # Regression: the INPUT union must include the largest native member
+        # (MOUSEINPUT). A keyboard-only union shrank cbSize to 32 bytes on
+        # 64-bit Windows, so SendInput rejected every call with
+        # ERROR_INVALID_PARAMETER (87) and inserted no events.
+        from kural.control.windows import type_text_at_caret
+
+        class _ReferenceMouseInput(ctypes.Structure):
+            _fields_ = [
+                ("dx", ctypes.c_long),
+                ("dy", ctypes.c_long),
+                ("mouseData", ctypes.c_ulong),
+                ("dwFlags", ctypes.c_ulong),
+                ("time", ctypes.c_ulong),
+                ("dwExtraInfo", ctypes.c_size_t),
+            ]
+
+        captured = {}
+
+        def capture_sendinput(count, inputs, size):
+            captured["cb_size"] = int(size)
+            captured["input_type"] = type(inputs[0])
+            captured["union_size"] = ctypes.sizeof(inputs[0].u)
+            return count
+
+        with (
+            patch("ctypes.windll.user32.SendInput", side_effect=capture_sendinput),
+            patch("kural.control.windows.check_foreground_elevation", return_value=(False, "")),
+            patch("sys.platform", "win32"),
+            patch("time.sleep"),
+        ):
+            assert type_text_at_caret("a") is True
+
+        # The union must be wide enough for MOUSEINPUT, the largest member.
+        assert captured["union_size"] >= ctypes.sizeof(_ReferenceMouseInput)
+        # cbSize must equal the full INPUT struct that SendInput validates.
+        assert captured["cb_size"] == ctypes.sizeof(captured["input_type"])
+        # Exact x64 ABI value the OS accepts; 32 was rejected with error 87.
+        if ctypes.sizeof(ctypes.c_size_t) == 8:
+            assert captured["cb_size"] == 40
+
+    def test_type_text_releases_accepted_keydown_after_partial_sendinput(self):
+        from kural.control.windows import type_text_at_caret
+
+        accepted_events = []
+
+        def short_sendinput(count, inputs, _size):
+            events = [
+                (int(item.u.ki.wVk), int(item.u.ki.wScan), int(item.u.ki.dwFlags))
+                for item in inputs
+            ]
+            if events[0][2] & 0x0002:
+                # The helper's cleanup key-up succeeds fully.
+                accepted_events.extend(events)
+                return count
+            accepted = min(1, count)
+            accepted_events.extend(events[:accepted])
+            return accepted
+
+        with (
+            patch("ctypes.windll.user32.SendInput", side_effect=short_sendinput) as send_input,
+            patch("kural.control.windows.check_foreground_elevation", return_value=(False, "")),
+            patch("sys.platform", "win32"),
+            patch("time.sleep"),
+        ):
+            assert type_text_at_caret("ab") is False
+
+        # One accepted Unicode key-down must be balanced with its matching key-up.
+        assert len(accepted_events) == 2
+        assert accepted_events[0][2] == 0x0004
+        assert accepted_events[1] == (accepted_events[0][0], accepted_events[0][1], 0x0004 | 0x0002)
+        assert send_input.call_count == 2  # Initial partial batch plus matching key-up only.
+
+    @pytest.mark.parametrize(("accepted", "expected_cleanup"), [(2, 0), (3, 1)])
+    def test_type_text_releases_only_keys_still_down(self, accepted, expected_cleanup):
+        from kural.control.windows import type_text_at_caret
+
+        counts = []
+
+        def short_first_sendinput(count, _inputs, _size):
+            counts.append(count)
+            return accepted if len(counts) == 1 else count
+
+        with (
+            patch("ctypes.windll.user32.SendInput", side_effect=short_first_sendinput),
+            patch("kural.control.windows.check_foreground_elevation", return_value=(False, "")),
+            patch("sys.platform", "win32"),
+            patch("time.sleep"),
+        ):
+            # A character outside the BMP is two down/up pairs in one batch.
+            assert type_text_at_caret("\U0001f600") is False
+
+        assert counts == [4] + [1] * expected_cleanup
 
     def test_type_text_normalizes_all_newline_forms_to_one_enter(self):
         from kural.control.windows import type_text_at_caret

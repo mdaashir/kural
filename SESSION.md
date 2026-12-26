@@ -1,30 +1,28 @@
 # SESSION.md
 
 ## Current milestone
-**Prevent dictionary hotword updates from overwriting malformed user settings**
+**Report partial direct-typing delivery as a failure**
 
 ## Current branch
-`fix/dictionary-preserve-malformed-settings`
+`fix/sendinput-short-write`
 
 ## PR
-PR to be opened with `gh` after checks and diff review.
+https://github.com/mdaashir/kural/pull/137 (open, awaiting user review and merge)
 
 ## Last completed step
-Reproduced `add_hotword()` swallowing a YAML parse error and replacing the settings file with only the new hotword. It now raises `InvalidUserSettingsError` before writing, and the CLI reports that settings need repair.
+`type_text_at_caret()` ignored how many events `SendInput` accepted and reported success on zero or partial delivery. It now stops, returns failure, and releases a key left down. The release covers only that key, not keys already released (two-unit characters such as emoji).
 
 ## Decisions
-- Preserve malformed settings bytes; do not attempt partial recovery or overwrite.
-- Keep the existing Boolean return contract for valid add/duplicate cases.
-- Test with temporary settings files only; never touch real user configuration.
+- No retry or paste fallback after a short write; part of the text may already be in the target, so either could duplicate it.
+- Release at most one key: events alternate down/up, so only an odd accepted count leaves one down.
 
 ## Verification status
-- Focused dictionary tests: 7 passed; CLI malformed-settings test passed.
-- Full Ruff/pytest/site checks pending.
+- `ruff check .` and `ruff format --check .` pass; `pytest -q` 657 passed; site export tests 4 passed.
+- `SendInput` is mocked in all tests. A real short write on the target machine was not reproduced.
 
 ## Next steps
-- Run full project gates and review diff.
-- Commit, push, open PR with `gh`, then wait for review and merge per `AGENTS.md`.
+- User reviews and merges PR #137 and deletes the remote branch.
+- After the merge is confirmed: `git checkout main && git pull`, delete the local branch, then pick the next task.
 
 ## Limits
-- This fix does not repair the user’s malformed settings; it reports the issue and preserves the file for manual recovery.
-- No package, tag, or deployment action is included.
+- Text already typed before a short write stays in the target app.

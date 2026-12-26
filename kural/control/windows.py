@@ -383,6 +383,16 @@ def type_text_at_caret(text: str) -> bool:
     KEYEVENTF_UNICODE = 0x0004
     VK_RETURN = 0x0D
 
+    class _MOUSEINPUT(ctypes.Structure):
+        _fields_ = [
+            ("dx", wintypes.LONG),
+            ("dy", wintypes.LONG),
+            ("mouseData", wintypes.DWORD),
+            ("dwFlags", wintypes.DWORD),
+            ("time", wintypes.DWORD),
+            ("dwExtraInfo", ctypes.c_size_t),
+        ]
+
     class _KEYBDINPUT(ctypes.Structure):
         _fields_ = [
             ("wVk", wintypes.WORD),
@@ -392,8 +402,19 @@ def type_text_at_caret(text: str) -> bool:
             ("dwExtraInfo", ctypes.c_size_t),
         ]
 
+    class _HARDWAREINPUT(ctypes.Structure):
+        _fields_ = [
+            ("uMsg", wintypes.DWORD),
+            ("wParamL", wintypes.WORD),
+            ("wParamH", wintypes.WORD),
+        ]
+
     class _INPUTUNION(ctypes.Union):
-        _fields_ = [("ki", _KEYBDINPUT)]
+        # The union must include every native member, especially the largest
+        # MOUSEINPUT: its size sets cbSize. A keyboard-only union is too small
+        # (32 vs 40 bytes on 64-bit Windows), so SendInput rejects every call
+        # with ERROR_INVALID_PARAMETER (87) and inserts no events.
+        _fields_ = [("mi", _MOUSEINPUT), ("ki", _KEYBDINPUT), ("hi", _HARDWAREINPUT)]
 
     class _INPUT(ctypes.Structure):
         _fields_ = [("type", wintypes.DWORD), ("u", _INPUTUNION)]
@@ -421,7 +442,20 @@ def type_text_at_caret(text: str) -> bool:
         for idx, (vk, scan, flags) in enumerate(char_events):
             arr[idx].type = INPUT_KEYBOARD
             arr[idx].u.ki = _KEYBDINPUT(vk, scan, flags, 0, 0)
-        user32.SendInput(len(char_events), arr, ctypes.sizeof(_INPUT))
+        inserted = user32.SendInput(len(char_events), arr, ctypes.sizeof(_INPUT))
+        if inserted != len(char_events):
+            logger.error(
+                "SendInput inserted %s of %s keyboard events; stopping direct text delivery",
+                inserted,
+                len(char_events),
+            )
+            # Events alternate key-down/key-up, so an odd count leaves exactly one key
+            # down. Release it, then fail; do not retry or paste a partial string.
+            if inserted % 2:
+                keyup = (_INPUT * 1)(arr[inserted])
+                if user32.SendInput(1, keyup, ctypes.sizeof(_INPUT)) != 1:
+                    logger.error("SendInput could not release the pending key")
+            return False
         time.sleep(0.015)
 
     return True
