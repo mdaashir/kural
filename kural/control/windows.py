@@ -605,11 +605,49 @@ def get_selected_text(timeout: float = 0.1) -> str:
     return captured.strip()
 
 
+def _load_caret_user32():
+    """Load a private user32 with signatures that keep buffer addresses intact.
+
+    Undeclared ctypes calls assume C int, so passing a 64-bit buffer address
+    raised OverflowError. A private instance keeps these declarations from
+    leaking into other ``ctypes.windll`` callers.
+    """
+    import ctypes
+    import ctypes.wintypes as wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    signatures = (
+        (user32.GetWindowThreadProcessId, [wintypes.HWND, ctypes.c_void_p], wintypes.DWORD),
+        (user32.GetGUIThreadInfo, [wintypes.DWORD, ctypes.c_void_p], wintypes.BOOL),
+        (user32.GetClassNameW, [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
+        (user32.GetWindowLongW, [wintypes.HWND, ctypes.c_int], wintypes.LONG),
+        (
+            user32.SendMessageTimeoutW,
+            [
+                wintypes.HWND,
+                wintypes.UINT,
+                wintypes.WPARAM,
+                wintypes.LPARAM,
+                wintypes.UINT,
+                wintypes.UINT,
+                ctypes.POINTER(ctypes.c_size_t),
+            ],
+            wintypes.LPARAM,
+        ),
+    )
+    for function, argtypes, restype in signatures:
+        function.argtypes = argtypes
+        function.restype = restype
+    return user32
+
+
 def get_text_before_caret(max_chars: int = 120) -> str | None:
     """Read the text immediately to the left of the active caret in the foreground control.
 
     Uses Win32 GUI thread info and standard Edit/RichEdit messages (WM_GETTEXT, EM_GETSEL).
-    Returns None if the control is not an accessible text field or if in a password field.
+    Returns None (unknown) for anything but a standard Edit or RichEdit box, for password
+    fields, and for boxes holding more than 65,535 characters. Other kinds of window answer
+    these messages with their title, which is not the text before the caret.
     Never raises an exception.
     """
     if sys.platform != "win32":
@@ -640,10 +678,10 @@ def get_text_before_caret(max_chars: int = 120) -> str | None:
                 ("rcCaret", _RECT),
             ]
 
-        user32 = ctypes.windll.user32
-        hwnd_fg = user32.GetForegroundWindow()
+        hwnd_fg = get_foreground_hwnd()
         if not hwnd_fg:
             return None
+        user32 = _load_caret_user32()
 
         # Resolve focused child control
         tid = user32.GetWindowThreadProcessId(hwnd_fg, None)
@@ -651,6 +689,14 @@ def get_text_before_caret(max_chars: int = 120) -> str | None:
         target_hwnd = hwnd_fg
         if user32.GetGUIThreadInfo(tid, ctypes.byref(gui_info)) and gui_info.hwndFocus:
             target_hwnd = gui_info.hwndFocus
+
+        class_name = ctypes.create_unicode_buffer(256)
+        user32.GetClassNameW(target_hwnd, class_name, len(class_name))
+        kind = class_name.value.lower()
+        # "richedit" alone is the 1.0 emulation, which counts line breaks differently.
+        is_rich = kind.startswith("richedit") and kind != "richedit"
+        if kind != "edit" and not is_rich:
+            return None
 
         # Never inspect password fields (GWL_STYLE & ES_PASSWORD)
         GWL_STYLE = -16
@@ -674,6 +720,9 @@ def get_text_before_caret(max_chars: int = 120) -> str | None:
         length = res_len.value
         if length == 0:
             return ""
+        # EM_GETSEL reports 16-bit positions; longer text would wrap to the wrong place.
+        if length > 0xFFFF:
+            return None
 
         buf = ctypes.create_unicode_buffer(length + 1)
         res_text = ctypes.c_size_t()
@@ -697,11 +746,14 @@ def get_text_before_caret(max_chars: int = 120) -> str | None:
         ):
             return None
 
-        start_pos = res_sel.value & 0xFFFF
-        if start_pos > length:
-            start_pos = length
+        # RichEdit returns CRLF but counts each line break as one position.
+        if is_rich:
+            full_text = full_text.replace("\r\n", "\n")
 
-        return full_text[max(0, start_pos - max_chars) : start_pos]
+        # Positions count UTF-16 units, so slice the encoded text (emoji take two).
+        units = full_text.encode("utf-16-le", "surrogatepass")
+        before = units[: (res_sel.value & 0xFFFF) * 2].decode("utf-16-le", "ignore")
+        return before[-max_chars:]
     except Exception as e:
         logger.debug(f"Could not read text before caret: {e}")
         return None

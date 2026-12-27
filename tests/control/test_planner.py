@@ -65,14 +65,19 @@ class TestGetTextBeforeCaret:
 
     def test_returns_none_for_password_fields(self):
         mock_user32 = MagicMock()
-        mock_user32.GetForegroundWindow.return_value = 1234
         mock_user32.GetWindowThreadProcessId.return_value = 1
-        mock_user32.GetGUIThreadInfo.return_value = True
+        mock_user32.GetGUIThreadInfo.return_value = False
+        mock_user32.GetClassNameW.side_effect = lambda _hwnd, buf, _size: setattr(
+            buf, "value", "Edit"
+        )
         # Style with ES_PASSWORD (0x0020) bit set
         mock_user32.GetWindowLongW.return_value = 0x0020
 
         with (
             patch.object(sys, "platform", "win32"),
-            patch("ctypes.windll.user32", mock_user32, create=True),
+            patch("kural.control.windows.get_foreground_hwnd", return_value=1234),
+            patch("kural.control.windows._load_caret_user32", return_value=mock_user32),
         ):
             assert get_text_before_caret() is None
+
+        mock_user32.SendMessageTimeoutW.assert_not_called()
