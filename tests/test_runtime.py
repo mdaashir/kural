@@ -1,5 +1,6 @@
 """Tests for kural.runtime — state transitions, processing, and insertion with mocks."""
 
+import threading
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -46,12 +47,19 @@ class TestKuralRuntimeStateTransitions:
                     "kural.engine.voice_activity_detection": MagicMock(VadManager=fake_vad_cls),
                     "kural.engine.whisper_engine": MagicMock(WhisperEngine=fake_engine_cls),
                     "kural.engine.audio_recorder": MagicMock(AudioRecorder=fake_rec_cls),
-                    "kural.control.executor": MagicMock(CommandExecutor=fake_exec_cls),
                 },
             ),
+            # Replacing the module in sys.modules does not change the class the
+            # runtime already imported; without this the real executor starts an
+            # app-index thread that runs real PowerShell and leaks into other tests.
+            patch("kural.runtime.CommandExecutor", new=fake_exec_cls),
         ):
             runtime = KuralRuntime()
         return runtime
+
+    def test_runtime_uses_fake_executor_without_leaking_app_index_thread(self):
+        assert self.runtime.executor.__class__.__module__ == "unittest.mock"
+        assert not any(t.name == "app-index" for t in threading.enumerate())
 
     def test_shutdown_requests_audio_restoration(self):
         self.runtime.ducker = MagicMock()
@@ -322,11 +330,12 @@ class TestKuralRuntimeStateTransitions:
                     "kural.engine.voice_activity_detection": MagicMock(VadManager=fake_vad_cls),
                     "kural.engine.whisper_engine": MagicMock(WhisperEngine=fake_engine_cls),
                     "kural.engine.audio_recorder": MagicMock(AudioRecorder=fake_rec_cls),
-                    "kural.control.executor": MagicMock(CommandExecutor=fake_exec_cls),
                 },
             ),
+            patch("kural.runtime.CommandExecutor", new=fake_exec_cls),
         ):
-            _ = KuralRuntime()
+            runtime = KuralRuntime()
+            assert runtime.executor is fake_exec_cls.return_value
             call_kwargs = fake_engine_cls.call_args.kwargs
             assert "model_registry" in call_kwargs
             assert call_kwargs["model_registry"] is not None
